@@ -1,0 +1,106 @@
+"""Global service state and singleton container backed by PostgreSQL + pgvector."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from sqlalchemy import text
+
+from backend.db.session import check_db_connection, session_scope
+from backend.kg.bitemporal_kg import BiTemporalKGStore
+from backend.retrieval.pgvector_hybrid import PgVectorHybridRetriever
+from src.analytics.event_study import EventStudyAnalyzer
+from src.analytics.volatility import VolatilityAnomalyDetector
+from src.config import settings
+from src.generation.qa_engine import QAEngine
+from src.ingest.entity_registry_builder import load_entity_registry
+from src.processing.kg_builder import TemporalKGBuilder
+from src.retrieval.engine import RetrievalEngine
+
+logger = logging.getLogger("financial_platform.state")
+
+
+class AppState:
+    def __init__(self):
+        self.entity_registry: List[Dict[str, Any]] = []
+        self.chunks: List[Dict[str, Any]] = []
+        self.db_chunk_count: int = 0
+        self.pg_active: bool = False
+        self.retrieval_engine: Optional[RetrievalEngine] = None
+        self.pg_retriever: Optional[PgVectorHybridRetriever] = None
+        self.qa_engine: Optional[QAEngine] = None
+        self.kg_builder: Optional[TemporalKGBuilder] = None
+        self.kg_store: Optional[BiTemporalKGStore] = None
+        self.event_study: Optional[EventStudyAnalyzer] = None
+        self.vol_detector: Optional[VolatilityAnomalyDetector] = None
+        self.last_ingest_time: Optional[str] = None
+        self.is_initialized: bool = False
+
+    def initialize(self, chunks_override: Optional[List[Dict[str, Any]]] = None) -> None:
+        """
+        Initialize services using PostgreSQL pgvector + bi-temporal KG in production,
+        or explicit chunks_override in isolated unit tests. Zero hardcoded seeds.
+        """
+        logger.info("Initializing AppState...")
+        self.entity_registry = load_entity_registry()
+        self.qa_engine = QAEngine()
+        self.event_study = EventStudyAnalyzer()
+        self.vol_detector = VolatilityAnomalyDetector()
+
+        if chunks_override is not None:
+            self.pg_active = False
+            self.chunks = list(chunks_override)
+            self.db_chunk_count = len(self.chunks)
+            self.kg_builder = TemporalKGBuilder()
+            self.kg_builder.build_graph(entity_registry=self.entity_registry, chunks=self.chunks)
+            self.retrieval_engine = RetrievalEngine(
+                chunks=self.chunks,
+                entity_registry=self.entity_registry,
+                kg_builder=self.kg_builder,
+            )
+            logger.info("AppState initialized in test-override mode (%d chunks).", len(self.chunks))
+        else:
+            self.chunks = []
+            if check_db_connection(settings.DATABASE_URL):
+                with session_scope(settings.DATABASE_URL) as sess:
+                    self.db_chunk_count = int(
+                        sess.execute(text("SELECT COUNT(*) FROM filing_chunks")).scalar_one()
+                    )
+                self.pg_active = True
+                self.kg_store = BiTemporalKGStore(database_url=settings.DATABASE_URL)
+                self.kg_builder = TemporalKGBuilder()
+                self.pg_retriever = PgVectorHybridRetriever(
+                    database_url=settings.DATABASE_URL,
+                    entity_registry=self.entity_registry,
+                    kg_store=self.kg_store,
+                )
+                self.retrieval_engine = RetrievalEngine(
+                    chunks=[],
+                    entity_registry=self.entity_registry,
+                    kg_builder=self.kg_builder,
+                    pg_retriever=self.pg_retriever,
+                )
+                logger.info(
+                    "AppState initialized with PostgreSQL pgvector (%d indexed chunks, %d entities).",
+                    self.db_chunk_count,
+                    len(self.entity_registry),
+                )
+            else:
+                self.pg_active = False
+                self.db_chunk_count = 0
+                self.kg_builder = TemporalKGBuilder()
+                self.kg_builder.build_graph(entity_registry=self.entity_registry, chunks=[])
+                self.retrieval_engine = RetrievalEngine(
+                    chunks=[],
+                    entity_registry=self.entity_registry,
+                    kg_builder=self.kg_builder,
+                )
+                logger.warning("PostgreSQL unavailable; RetrievalEngine initialized with empty index.")
+
+        self.last_ingest_time = datetime.now(timezone.utc).isoformat()
+        self.is_initialized = True
+
+
+app_state = AppState()
