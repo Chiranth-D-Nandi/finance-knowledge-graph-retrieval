@@ -1,0 +1,49 @@
+{
+  "timestamp": "2026-12-01T12:49:54.808365+00:00",
+  "total_financebench_questions": 150,
+  "questions_with_corpus_evidence": 118,
+  "ablation_table": {
+    "BM25 (tsvector)": {
+      "Recall@5": 0.6695,
+      "Recall@10": 0.7712,
+      "MRR@10": 0.5227,
+      "NDCG@10": 0.4027,
+      "Mean Latency (ms)": 123.5673
+    },
+    "Dense (pgvector)": {
+      "Recall@5": 0.8305,
+      "Recall@10": 0.9068,
+      "MRR@10": 0.7328,
+      "NDCG@10": 0.5862,
+      "Mean Latency (ms)": 100.9689
+    },
+    "Hybrid RRF": {
+      "Recall@5": 0.8136,
+      "Recall@10": 0.9068,
+      "MRR@10": 0.6695,
+      "NDCG@10": 0.537,
+      "Mean Latency (ms)": 156.1293
+    },
+    "Hybrid RRF + KG + bge-reranker-v2-m3": {
+      "Recall@5": 0.8136,
+      "Recall@10": 0.9068,
+      "MRR@10": 0.6751,
+      "NDCG@10": 0.5383,
+      "Mean Latency (ms)": 875.1577
+    }
+  },
+  "qa_judge_summary": {
+    "evaluated": 20,
+    "faithful_pass": 0,
+    "faithful_rate": 0.0,
+    "citation_pass": 6,
+    "citation_rate": 0.3
+  },
+  "temporal_leakage_suite": {
+    "passed": 20,
+    "total": 20,
+    "pass_rate": 1.0,
+    "violations": []
+  },
+  "raw_jsonl_path": "C:\\Users\\chiranth\\Downloads\\getmehired\\eval\\patronus_financebench_raw.jsonl"
+}

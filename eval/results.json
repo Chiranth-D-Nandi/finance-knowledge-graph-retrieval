@@ -1,0 +1,110 @@
+{
+  "metadata": {
+    "system": "Financial Knowledge Graph & Temporal Retrieval Platform",
+    "version": "2.0.0",
+    "git_sha": "03a1106840ddcb3559336709891545b82629e2e7",
+    "timestamp": "2026-12-01T12:54:23.103470+00:00",
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "seed": 42,
+    "total_indexed_chunks": 65351,
+    "total_entities": 10358
+  },
+  "temporal_leakage_harness": {
+    "passed": 20,
+    "total": 20,
+    "pass_rate": 1.0,
+    "violations": []
+  },
+  "fiqa_retrieval_ablations": {
+    "BM25 Only": {
+      "nDCG@10": 0.5725,
+      "Recall@10": 0.8,
+      "MRR": 0.6286,
+      "mean_latency_ms": 20.7381
+    },
+    "Dense (BGE Zero-Shot)": {
+      "nDCG@10": 0.5445,
+      "Recall@10": 0.6,
+      "MRR": 0.6,
+      "mean_latency_ms": 48.5322
+    },
+    "Hybrid RRF (No Rerank)": {
+      "nDCG@10": 0.5445,
+      "Recall@10": 0.6,
+      "MRR": 0.6,
+      "mean_latency_ms": 47.6355
+    },
+    "Final (Hybrid + KG + Reranker)": {
+      "nDCG@10": 0.6506,
+      "Recall@10": 1.0,
+      "MRR": 0.6867,
+      "mean_latency_ms": 2528.7021
+    }
+  },
+  "patronus_financebench_150": {
+    "timestamp": "2026-12-01T12:49:54.808365+00:00",
+    "total_financebench_questions": 150,
+    "questions_with_corpus_evidence": 118,
+    "ablation_table": {
+      "BM25 (tsvector)": {
+        "Recall@5": 0.6695,
+        "Recall@10": 0.7712,
+        "MRR@10": 0.5227,
+        "NDCG@10": 0.4027,
+        "Mean Latency (ms)": 123.5673
+      },
+      "Dense (pgvector)": {
+        "Recall@5": 0.8305,
+        "Recall@10": 0.9068,
+        "MRR@10": 0.7328,
+        "NDCG@10": 0.5862,
+        "Mean Latency (ms)": 100.9689
+      },
+      "Hybrid RRF": {
+        "Recall@5": 0.8136,
+        "Recall@10": 0.9068,
+        "MRR@10": 0.6695,
+        "NDCG@10": 0.537,
+        "Mean Latency (ms)": 156.1293
+      },
+      "Hybrid RRF + KG + bge-reranker-v2-m3": {
+        "Recall@5": 0.8136,
+        "Recall@10": 0.9068,
+        "MRR@10": 0.6751,
+        "NDCG@10": 0.5383,
+        "Mean Latency (ms)": 875.1577
+      }
+    },
+    "qa_judge_summary": {
+      "evaluated": 20,
+      "faithful_pass": 0,
+      "faithful_rate": 0.0,
+      "citation_pass": 6,
+      "citation_rate": 0.3
+    },
+    "temporal_leakage_suite": {
+      "passed": 20,
+      "total": 20,
+      "pass_rate": 1.0,
+      "violations": []
+    },
+    "raw_jsonl_path": "C:\\Users\\chiranth\\Downloads\\getmehired\\eval\\patronus_financebench_raw.jsonl"
+  },
+  "financebench": {},
+  "custom_pit_qa_200": {},
+  "data_quality_anomaly": {
+    "normal_windows": 200,
+    "injected_breaks": 50,
+    "pr_auc": 0.1012,
+    "detection_delay_days": 1,
+    "is_synthetic": true
+  },
+  "latency_stats_ms": {
+    "samples": 20,
+    "p50": 675.78,
+    "p95": 720.27,
+    "min": 635.67,
+    "max": 755.06
+  }
+}

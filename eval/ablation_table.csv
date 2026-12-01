@@ -1,0 +1,5 @@
+Baseline,FinanceBench Recall@5,FinanceBench Recall@10,FinanceBench MRR@10,FinanceBench nDCG@10,Mean Latency (ms)
+BM25 (tsvector),0.6695,0.7712,0.5227,0.4027,123.5673
+Dense (pgvector),0.8305,0.9068,0.7328,0.5862,100.9689
+Hybrid RRF,0.8136,0.9068,0.6695,0.537,156.1293
+Hybrid RRF + KG + bge-reranker-v2-m3,0.8136,0.9068,0.6751,0.5383,875.1577

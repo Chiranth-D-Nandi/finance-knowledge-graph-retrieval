@@ -1,0 +1,24 @@
+{
+  "judge_model": "qwen2.5:7b",
+  "questions": 20,
+  "models": {
+    "llama3.2:latest": {
+      "evaluated": 20,
+      "faithful_pass": 1,
+      "citation_pass": 11,
+      "avg_llm_ms": 17398.71,
+      "non_abstention": 13,
+      "faithful_rate": 0.05,
+      "citation_rate": 0.55
+    },
+    "qwen2.5:7b": {
+      "evaluated": 20,
+      "faithful_pass": 3,
+      "citation_pass": 11,
+      "avg_llm_ms": 40930.18,
+      "non_abstention": 12,
+      "faithful_rate": 0.15,
+      "citation_rate": 0.55
+    }
+  }
+}
