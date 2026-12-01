@@ -82,16 +82,25 @@ class VolatilityAnomalyDetector:
 
         # Fit EGARCH strictly on pre-event returns [t-250, t-1] to prevent lookahead bias
         cond_vol: Optional[float] = None
+        egarch_fallback_used = False
         try:
             from arch import arch_model
+
             pre_returns_pct = pre_event["ret"].values * 100.0
             am = arch_model(pre_returns_pct, p=1, q=1, vol="egarch", dist="normal")
             res = am.fit(disp="off", show_warning=False)
-            forecast = res.forecast(horizon=5)
+            rng = np.random.default_rng(self.random_state).standard_normal
+            forecast = res.forecast(
+                horizon=5,
+                method="simulation",
+                simulations=500,
+                rng=rng,
+            )
             # Annualize 5-step-ahead conditional variance forecast (h.5 variance average)
             mean_var_pct2 = float(np.mean(forecast.variance.iloc[-1].values))
             cond_vol = float(np.sqrt(max(0.0, mean_var_pct2)) * np.sqrt(252) / 100.0)
         except Exception as exc:
+            egarch_fallback_used = True
             logger.warning("Pre-event EGARCH fit failed (%s); falling back to pre-event realized vol.", exc)
             cond_vol = float(pre_event["realized_vol_20"].iloc[-1])
 
@@ -101,6 +110,7 @@ class VolatilityAnomalyDetector:
             "realized_vol_annualized": round(latest_vol, 4),
             "volume_multiple": round(latest_vol_ratio, 2),
             "egarch_5d_vol_forecast": round(cond_vol, 4),
+            "egarch_fallback_used": egarch_fallback_used,
             "egarch_estimation_obs": int(len(pre_event)),
             "egarch_cutoff_date": pre_event["date"].iloc[-1].strftime("%Y-%m-%d"),
             "vol_regime": "High Volatility Spike" if anomaly_detected else "Normal Regime",

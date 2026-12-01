@@ -21,14 +21,18 @@ from src.retrieval.reranker import CrossEncoderReranker
 
 
 def test_session_scope_commit_and_rollback():
-    """Verify session_scope commits cleanly on success and rolls back on error."""
+    """Verify session_scope reuses pooled engines, commits on success, and rolls back on error."""
+    from backend.db.session import _SESSION_FACTORIES, _cached_engine, get_engine
+
+    _SESSION_FACTORIES.clear()
+    _cached_engine.cache_clear()
     fake_sess = MagicMock()
     with patch("backend.db.session.get_engine") as mock_eng, patch("backend.db.session.sessionmaker", return_value=lambda: fake_sess):
         with session_scope("postgresql+psycopg://u:p@localhost:5432/db") as sess:
             assert sess is fake_sess
         assert fake_sess.commit.called
         assert fake_sess.close.called
-        assert mock_eng.return_value.dispose.called
+        assert not mock_eng.return_value.dispose.called
 
         fake_sess.reset_mock()
         try:
@@ -38,6 +42,17 @@ def test_session_scope_commit_and_rollback():
             pass
         assert fake_sess.rollback.called
         assert fake_sess.close.called
+
+    _SESSION_FACTORIES.clear()
+    _cached_engine.cache_clear()
+    with patch("backend.db.session.create_engine") as mock_create:
+        mock_create.return_value = MagicMock()
+        e1 = get_engine("sqlite:///:memory:")
+        e2 = get_engine("sqlite:///:memory:")
+        assert e1 is e2
+        assert mock_create.call_count == 1
+    _SESSION_FACTORIES.clear()
+    _cached_engine.cache_clear()
 
 
 def test_bitemporal_kg_timeline_filters():

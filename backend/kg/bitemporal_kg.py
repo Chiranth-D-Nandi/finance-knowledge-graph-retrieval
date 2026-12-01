@@ -97,6 +97,34 @@ class BiTemporalKGStore:
                   AND e.valid_from <= :as_of_ts
                   AND (e.valid_to IS NULL OR e.valid_to > :as_of_ts)
                   AND NOT (e.target_id = ANY(w.path))
+            ),
+            shared_theme_peers AS (
+                SELECT
+                    w.target_id AS source_id,
+                    peer_co.source_id AS target_id,
+                    CAST('shares_risk_theme' AS text) AS relation,
+                    CAST(0.75 AS float) AS weight,
+                    peer_theme.evidence_excerpt,
+                    peer_theme.valid_from,
+                    w.hop + 1 AS hop
+                FROM kg_walk w
+                JOIN kg_edges peer_theme
+                  ON peer_theme.target_id = w.target_id
+                 AND peer_theme.relation = 'discloses_theme'
+                 AND peer_theme.valid_from <= :as_of_ts
+                 AND (peer_theme.valid_to IS NULL OR peer_theme.valid_to > :as_of_ts)
+                JOIN kg_edges peer_co
+                  ON peer_co.target_id = peer_theme.source_id
+                 AND peer_co.relation = 'issues'
+                 AND peer_co.valid_from <= :as_of_ts
+                 AND (peer_co.valid_to IS NULL OR peer_co.valid_to > :as_of_ts)
+                WHERE w.relation = 'discloses_theme'
+                  AND peer_co.source_id <> :start_node
+            ),
+            combined_walk AS (
+                SELECT target_id, relation, hop, evidence_excerpt, valid_from FROM kg_walk
+                UNION ALL
+                SELECT target_id, relation, hop, evidence_excerpt, valid_from FROM shared_theme_peers
             )
             SELECT DISTINCT ON (n.node_id)
                 n.node_id,
@@ -104,15 +132,15 @@ class BiTemporalKGStore:
                 n.ticker,
                 n.name,
                 n.properties,
-                w.relation,
-                w.hop,
-                w.evidence_excerpt,
-                w.valid_from
-            FROM kg_walk w
-            JOIN kg_nodes n ON n.node_id = w.target_id
+                c.relation,
+                c.hop,
+                c.evidence_excerpt,
+                c.valid_from
+            FROM combined_walk c
+            JOIN kg_nodes n ON n.node_id = c.target_id
             WHERE n.node_id <> :start_node
               AND n.node_type IN ('Company', 'RiskTheme', 'Executive', 'Subsidiary')
-            ORDER BY n.node_id, w.hop ASC, w.valid_from DESC
+            ORDER BY n.node_id, c.hop ASC, c.valid_from DESC
             LIMIT :limit
             """
         )

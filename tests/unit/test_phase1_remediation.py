@@ -110,8 +110,8 @@ def test_kg_degree_and_traversal_wired():
     assert "NVDA" not in rel_tickers_2023
 
 
-def test_volatility_egarch_strictly_pre_event():
-    """Verify EGARCH uses strictly pre-event returns [t-250, t-1] and isolates post-event shocks."""
+def test_volatility_egarch_strictly_pre_event(caplog):
+    """Verify EGARCH uses strictly pre-event returns [t-250, t-1] without hitting fallback."""
     np.random.seed(42)
     dates = pd.date_range("2023-01-01", periods=160, freq="B")
     rets = np.random.normal(0.0004, 0.01, len(dates))
@@ -135,10 +135,14 @@ def test_volatility_egarch_strictly_pre_event():
     det_calm = VolatilityAnomalyDetector()
     det_shock = VolatilityAnomalyDetector()
 
-    res_calm = det_calm.analyze_event_window(df_calm, event_date=event_date)
-    res_shock = det_shock.analyze_event_window(df_shock, event_date=event_date)
+    with caplog.at_level("WARNING"):
+        res_calm = det_calm.analyze_event_window(df_calm, event_date=event_date)
+        res_shock = det_shock.analyze_event_window(df_shock, event_date=event_date)
 
     # Because EGARCH & IsolationForest fit strictly < event_date, the 5d forecast MUST be identical!
+    assert res_calm["egarch_fallback_used"] is False
+    assert res_shock["egarch_fallback_used"] is False
+    assert "Pre-event EGARCH fit failed" not in caplog.text
     assert res_calm["egarch_5d_vol_forecast"] == res_shock["egarch_5d_vol_forecast"]
     assert res_calm["egarch_cutoff_date"] < event_date
     assert res_shock["vol_flag"] is True

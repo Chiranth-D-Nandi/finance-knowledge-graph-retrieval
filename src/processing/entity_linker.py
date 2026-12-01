@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import logging
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.ingest.entity_registry_builder import load_entity_registry
@@ -53,9 +54,15 @@ class EntityLinker:
 
         # Build alias lookup table
         self.alias_map: Dict[str, List[Tuple[Dict[str, Any], float]]] = {}
+        suffix_re = re.compile(
+            r",?\s+\b(inc|corp|corporation|co|ltd|plc|llc|holdings|group|international|company|communications)\.?$"
+        )
         for entity in self.registry:
             name_lower = entity["name"].lower()
             self._add_alias(name_lower, entity, weight=1.0)
+            short_name = suffix_re.sub("", name_lower).strip()
+            if short_name and len(short_name) >= 2 and short_name != name_lower:
+                self._add_alias(short_name, entity, weight=0.95)
             self._add_alias(entity["ticker"].lower(), entity, weight=1.0)
             for alias in entity.get("aliases", []):
                 self._add_alias(alias.lower(), entity, weight=0.95)
@@ -159,9 +166,22 @@ class EntityLinker:
                 boost += 0.05
         return min(0.3, boost)
 
+    def _pick_best_alias_match(
+        self, matches: List[Tuple[Dict[str, Any], float]], context: str
+    ) -> Tuple[Dict[str, Any], float]:
+        if len(matches) == 1:
+            return matches[0]
+        return max(matches, key=lambda item: item[1] + self._context_similarity(context, item[0]))
+
+    @staticmethod
+    def _clean_query_token(tok: str) -> str:
+        cleaned = tok.strip(".,;:?!'\"()")
+        return re.sub(r"('s|’s)$", "", cleaned)
+
     def link_query(self, query: str) -> Optional[LinkedEntity]:
         """Extract and link the most prominent entity in a user query without false-positive common words."""
-        words = query.split()
+        raw_words = query.split()
+        words = [self._clean_query_token(w) for w in raw_words if self._clean_query_token(w)]
         stop_tickers = {
             "A", "I", "AM", "AN", "AS", "AT", "BE", "BY", "DO", "FOR", "GO", "HE", "IF", "IN",
             "IS", "IT", "ME", "MY", "NO", "OF", "ON", "OR", "SO", "TO", "UP", "US", "WE",
@@ -170,12 +190,11 @@ class EntityLinker:
             "LOW", "MAIN", "MAY", "NET", "NEW", "NOT", "NOW", "OLD", "ONE", "OUR", "OUT",
             "PAY", "PLUS", "REAL", "RISK", "SEC", "SEE", "SHE", "THE", "TOO", "TRUE", "TWO",
             "USD", "USE", "WAS", "WAY", "WELL", "WERE", "WHAT", "WHEN", "WHO", "WHY", "WILL",
-            "WITH", "YOU", "YOUR",
+            "WITH", "YOU", "YOUR", "FY", "Q1", "Q2", "Q3", "Q4",
         }
 
-        # 1. Exact ticker mentions (explicitly uppercase, e.g., AAPL, JPM, MSFT)
-        for w in words:
-            clean_w = w.strip(".,;:?!'\"()")
+        # 1. Deterministic uppercase ticker mentions (e.g., AAPL, JPM, MSFT)
+        for clean_w in words:
             if len(clean_w) >= 2 and clean_w.isupper() and clean_w not in stop_tickers and clean_w in self.ticker_map:
                 ent = self.ticker_map[clean_w]
                 return LinkedEntity(
@@ -186,36 +205,44 @@ class EntityLinker:
                     method="deterministic_ticker",
                 )
 
-        # 2. Multi-word phrase exact/fuzzy match (4-word down to 2-word spans)
-        for n in range(4, 1, -1):
+        # 2. Fast O(1) exact alias lookup across 4-word down to 1-word spans
+        for n in range(min(4, len(words)), 0, -1):
             for i in range(len(words) - n + 1):
-                phrase = " ".join(words[i : i + n]).strip(".,;:?!'\"()")
-                if len(phrase) < 4:
+                span_tokens = words[i : i + n]
+                phrase = " ".join(span_tokens)
+                low = phrase.lower()
+                if n == 1:
+                    first_tok = span_tokens[0]
+                    is_short_alnum = len(first_tok) >= 2 and any(ch.isdigit() for ch in first_tok)
+                    if (len(first_tok) < 3 and not is_short_alnum) or first_tok.upper() in stop_tickers:
+                        continue
+                    if not (first_tok[0].isupper() or len(first_tok) >= 5 or is_short_alnum):
+                        continue
+                if low in self.alias_map:
+                    candidates = [
+                        (ent, wt) for ent, wt in self.alias_map[low]
+                        if n > 1 or ent["ticker"].lower() != low or low == "3m"
+                    ]
+                    if candidates:
+                        best_ent, wt = self._pick_best_alias_match(candidates, query)
+                        return LinkedEntity(
+                            ticker=best_ent["ticker"],
+                            cik=best_ent["cik"],
+                            name=best_ent["name"],
+                            score=wt,
+                            method="exact_alias",
+                        )
+
+        # 3. Fuzzy match strictly on capitalized multi-word spans (fast bounded pass)
+        for n in range(min(4, len(words)), 1, -1):
+            for i in range(len(words) - n + 1):
+                span_tokens = words[i : i + n]
+                if not any(t[0].isupper() for t in span_tokens):
+                    continue
+                phrase = " ".join(span_tokens)
+                if len(phrase) < 5:
                     continue
                 res = self.link_mention(phrase, context=query)
                 if res and res.score >= 0.85:
                     return res
-
-        # 3. Single capitalized company name or exact non-ticker corporate alias (no single-word difflib guessing)
-        for w in words:
-            clean_w = w.strip(".,;:?!'\"()")
-            if len(clean_w) < 3 or clean_w.upper() in stop_tickers:
-                continue
-            low = clean_w.lower()
-            if low in self.alias_map and (clean_w[0].isupper() or len(clean_w) >= 5):
-                matches = [
-                    (ent, wt) for ent, wt in self.alias_map[low]
-                    if ent["ticker"].lower() != low
-                ]
-                if matches:
-                    best_ent, wt = matches[0]
-                    if len(matches) > 1:
-                        best_ent = max(matches, key=lambda item: item[1] + self._context_similarity(query, item[0]))[0]
-                    return LinkedEntity(
-                        ticker=best_ent["ticker"],
-                        cik=best_ent["cik"],
-                        name=best_ent["name"],
-                        score=wt,
-                        method="exact_alias",
-                    )
         return None

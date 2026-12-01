@@ -3,21 +3,43 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from typing import Iterator
+from functools import lru_cache
+from typing import Dict, Iterator, Tuple
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from src.config import settings
 
+_SESSION_FACTORIES: Dict[str, Tuple[Engine, sessionmaker[Session]]] = {}
 
-def get_engine(database_url: str | None = None):
+
+@lru_cache(maxsize=8)
+def _cached_engine(url: str) -> Engine:
+    kwargs: Dict[str, object] = {"pool_pre_ping": True, "future": True}
+    if not url.startswith("sqlite"):
+        kwargs.update({"pool_size": 5, "max_overflow": 10})
+    return create_engine(url, **kwargs)
+
+
+def get_engine(database_url: str | None = None) -> Engine:
+    """Return a pooled SQLAlchemy Engine cached by database URL."""
     url = database_url or settings.DATABASE_URL
-    return create_engine(url, pool_pre_ping=True, future=True)
+    return _cached_engine(url)
+
+
+def _get_session_factory(url: str) -> sessionmaker[Session]:
+    eng = get_engine(url)
+    entry = _SESSION_FACTORIES.get(url)
+    if entry is None or entry[0] is not eng:
+        factory = sessionmaker(bind=eng, autoflush=False, autocommit=False, expire_on_commit=False)
+        _SESSION_FACTORIES[url] = (eng, factory)
+        return factory
+    return entry[1]
 
 
 engine = get_engine()
-SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+SessionLocal = _get_session_factory(settings.DATABASE_URL)
 
 
 def check_db_connection(database_url: str | None = None) -> bool:
@@ -37,13 +59,10 @@ def check_db_connection(database_url: str | None = None) -> bool:
 
 @contextmanager
 def session_scope(database_url: str | None = None) -> Iterator[Session]:
-    """Provide a transactional scope around a series of operations."""
-    if database_url is not None:
-        eng = get_engine(database_url)
-        factory = sessionmaker(bind=eng, autoflush=False, autocommit=False, expire_on_commit=False)
-        session = factory()
+    """Provide a transactional scope backed by cached connection pools."""
+    if database_url is not None and database_url != settings.DATABASE_URL:
+        session = _get_session_factory(database_url)()
     else:
-        eng = None
         session = SessionLocal()
     try:
         yield session
@@ -53,5 +72,3 @@ def session_scope(database_url: str | None = None) -> Iterator[Session]:
         raise
     finally:
         session.close()
-        if eng is not None:
-            eng.dispose()
