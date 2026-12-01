@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from collections import deque
 from contextlib import asynccontextmanager
-from typing import Any, Dict
+from pathlib import Path
+from typing import Any, Dict, Optional
 
 import numpy as np
 from fastapi import FastAPI, Request
@@ -114,6 +116,28 @@ async def get_metrics() -> Dict[str, Any]:
         "vram_peak_gb": vram_peak,
         "total_entities": len(app_state.entity_registry),
         "total_chunks": doc_count,
+    }
+
+
+@app.get("/benchmarks")
+async def get_benchmarks() -> Dict[str, Any]:
+    """Return real persisted evaluation outputs from eval/*.json without synthetic fallbacks."""
+    eval_dir = Path(__file__).resolve().parent.parent / "eval"
+
+    def _load_json(filename: str) -> Optional[Dict[str, Any]]:
+        p = eval_dir / filename
+        if not p.exists():
+            return None
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except Exception as exc:
+            logger.warning("Failed to load %s: %s", filename, exc)
+            return None
+
+    return {
+        "results": _load_json("results.json"),
+        "financebench_summary": _load_json("patronus_financebench_summary.json"),
+        "qa_comparison": _load_json("qa_model_comparison.json"),
     }
 
 

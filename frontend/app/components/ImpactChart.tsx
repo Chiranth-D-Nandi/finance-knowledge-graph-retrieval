@@ -38,43 +38,22 @@ export default function ImpactChart({ initialEventId = "filing:JPM:10-K:2024-02-
   const [eventId, setEventId] = useState(initialEventId);
   const [data, setData] = useState<ImpactData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [impactError, setImpactError] = useState<string | null>(null);
 
   const fetchImpact = async (id: string) => {
     setIsLoading(true);
+    setImpactError(null);
     try {
-      const resp = await fetch(`http://localhost:8000/impact/${id}`);
+      const resp = await fetch(`/api/impact/${encodeURIComponent(id)}`);
       const res = await resp.json();
-      setData(res);
-    } catch (e) {
-      console.error("Impact fetch error:", e);
-      const mockPoints: ImpactPoint[] = [];
-      let base = 170.0;
-      for (let i = 0; i < 12; i++) {
-        const t = i - 1;
-        base += t === 0 ? 3.4 : 0.4 * (Math.sin(i) * 1.5);
-        mockPoints.push({
-          date: `2024-02-${String(15 + i).padStart(2, "0")}`,
-          t,
-          close: Number(base.toFixed(2)),
-          volume: 14500000 + (t === 0 ? 9200000 : 0),
-          abnormal_return: t === 0 ? 0.012 : 0.001,
-          car: 0.004 + (t >= 0 ? 0.016 : 0.0),
-        });
+      if (!resp.ok) {
+        throw new Error(res.detail || res.error || `HTTP ${resp.status}`);
       }
-      setData({
-        event_id: id,
-        ticker: "JPM",
-        target_event_date: "2024-02-16",
-        actual_event_date: "2024-02-16",
-        car: 0.0200,
-        t_stat: 0.845,
-        p_value: 0.398,
-        statistically_significant: false,
-        vol_flag: false,
-        interpretation: "Statistical association analysis for JPM on 2024-02-16: Cumulative Abnormal Return is +2.00% (t=0.845, p=0.398). Price trajectory remains within normal empirical confidence bounds.",
-        market_model: { alpha: 0.001848, beta: 0.488439, benchmark: "SPY" },
-        chart_points: mockPoints,
-      });
+      setData(res);
+    } catch (e: any) {
+      console.error("Impact fetch error:", e);
+      setData(null);
+      setImpactError(e?.message || `Failed to load econometric event study from /api/impact/${id}.`);
     } finally {
       setIsLoading(false);
     }
@@ -119,6 +98,18 @@ export default function ImpactChart({ initialEventId = "filing:JPM:10-K:2024-02-
           ))}
         </div>
       </div>
+
+      {impactError && (
+        <div className="border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">
+          BACKEND IMPACT ERROR: {impactError}
+        </div>
+      )}
+
+      {isLoading && !data && (
+        <div className="border border-[#e2e8f0] bg-[#ffffff] p-6 text-xs font-mono text-[#64748b]">
+          Computing MacKinlay (1997) OLS event study and pre-event EGARCH forecast...
+        </div>
+      )}
 
       {data && (
         <div className="border border-[#e2e8f0] bg-[#ffffff] p-6 space-y-6">

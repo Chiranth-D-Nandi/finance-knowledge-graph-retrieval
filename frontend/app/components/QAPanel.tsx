@@ -24,6 +24,7 @@ export default function QAPanel() {
   const [beforeDate, setBeforeDate] = useState("2024-03-01");
   const [isLoading, setIsLoading] = useState(false);
   const [qaData, setQaData] = useState<QAResult | null>(null);
+  const [qaError, setQaError] = useState<string | null>(null);
   const [showEvidence, setShowEvidence] = useState(false);
 
   const handleAsk = async (e: React.FormEvent) => {
@@ -31,9 +32,10 @@ export default function QAPanel() {
     if (!question.trim()) return;
     setIsLoading(true);
     setQaData(null);
+    setQaError(null);
 
     try {
-      const resp = await fetch("http://localhost:8000/qa", {
+      const resp = await fetch("/api/qa", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -44,29 +46,13 @@ export default function QAPanel() {
         }),
       });
       const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.detail || data.error || `HTTP ${resp.status}`);
+      }
       setQaData(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error("QA fetch error:", err);
-      setQaData({
-        answer_text: 'According to JPMorgan Chase disclosures in 10-K (Item 1A. Risk Factors), "JPMorgan Chase faces significant credit risk across consumer and wholesale loan portfolios. In 2023, the firm increased its allowance for credit losses to $14.3 billion..." [1]. This is corroborated by JPM 10-K Item 7 filed on 2024-02-16 [2].',
-        citations: [
-          {
-            source_id: 1,
-            chunk_id: "JPM_10-K_2024-02-16_0000",
-            excerpt: "In 2023, the firm increased its allowance for credit losses to $14.3 billion, reflecting higher net charge-offs in credit card services and potential commercial real estate office deterioration.",
-            url: "https://www.sec.gov/ix?doc=/Archives/edgar/data/0000019617/000001961724000273/jpm-20231231.htm",
-          },
-          {
-            source_id: 2,
-            chunk_id: "JPM_10-K_2024-02-16_0001",
-            excerpt: "Total net revenue on a managed basis was $162.4 billion, up 23% from the prior year, driven by higher net interest income across consumer banking.",
-            url: "https://www.sec.gov/ix?doc=/Archives/edgar/data/0000019617/000001961724000273/jpm-20231231.htm",
-          },
-        ],
-        confidence: 0.88,
-        no_evidence: false,
-        latency_ms: 185.4,
-      });
+      setQaError(err?.message || "Failed to retrieve grounded QA response from /api/qa.");
     } finally {
       setIsLoading(false);
     }
@@ -81,7 +67,7 @@ export default function QAPanel() {
           <div className="flex items-center gap-2">
             <span className="text-[#0f766e] font-bold">ATTRIBUTED GENERATION</span>
             <span className="text-[#cbd5e1]">/</span>
-            <span>QWEN-2.5-3B-INSTRUCT WITH BRACKET CITATION BOUNDING</span>
+            <span>MULTI-PROVIDER GROUNDED QA WITH [FILING_ID:CHUNK_ID] CITATIONS</span>
             <span className="text-[#cbd5e1]">/</span>
             <span>AUTOMATED ABSTENTION PROTOCOL</span>
           </div>
@@ -142,6 +128,12 @@ export default function QAPanel() {
           </div>
         </div>
       </form>
+
+      {qaError && (
+        <div className="border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">
+          BACKEND QA ERROR: {qaError}
+        </div>
+      )}
 
       {/* Answer and Provenance Presentation */}
       {qaData && (

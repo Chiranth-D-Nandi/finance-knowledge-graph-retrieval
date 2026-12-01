@@ -67,34 +67,34 @@ Entities cross-reference SEC CIKs, tickers, and unique Wikidata QIDs. `BiTempora
 ### 4. Econometric Market Impact Analytics (OLS Event Study + EGARCH)
 
 * **Market Model & CAR (`src/analytics/event_study.py`):** Fits $R_{i,t} = \alpha_i + \beta_i R_{m,t} + \varepsilon_{i,t}$ strictly pre-event and computes abnormal-return t-statistics using the MacKinlay (1997) finite-sample out-of-sample forecast variance correction.
-* **Volatility Regime Detection (`src/analytics/volatility.py`):** Fits IsolationForest and EGARCH(1,1) strictly on pre-event returns `[t-250, t-1]` (`date < event_date`) to eliminate lookahead bias.
+* **Volatility Regime Detection (`src/analytics/volatility.py`):** Fits IsolationForest and EGARCH(1,1) strictly on pre-event returns `[t-250, t-1]` (`date < event_date`) using multi-horizon simulation forecasting (`horizon=5, method="simulation"`) to eliminate lookahead bias.
 
 ---
 
 ## Reproducible Benchmarks (`PatronusAI/financebench`)
 
-Evaluated honestly on the 150-question `PatronusAI/financebench` benchmark (`118` questions with matchable 2019–2025 evidence in the `65,351`-chunk PostgreSQL corpus), with raw per-question JSONL outputs saved to `eval/patronus_financebench_raw.jsonl` and `eval/patronus_financebench_summary.json` (zero score multipliers or synthetic numbers).
+Evaluated honestly on the 150-question `PatronusAI/financebench` benchmark without oracle entity hints (`oracle_entity_filter = false`), matching each query strictly to its exact gold SEC form and fiscal period (`77/150` in-corpus matches; `median = 2.0`, `max = 6` gold chunks per question). Raw per-question JSONL traces are saved to `eval/patronus_financebench_raw.jsonl` and `eval/patronus_financebench_summary.json`.
 
-| Retrieval Mode | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Mean Latency (ms) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `BM25 (tsvector)` | 0.6695 | 0.7712 | 0.5227 | 0.4027 | 123.57 |
-| `Dense (pgvector)` | 0.8305 | 0.9068 | 0.7328 | 0.5862 | 100.97 |
-| `Hybrid RRF` | 0.8136 | 0.9068 | 0.6695 | 0.5370 | 156.13 |
-| `Hybrid RRF + KG + bge-reranker-v2-m3` | 0.8136 | 0.9068 | 0.6751 | 0.5383 | 875.16 |
+| Retrieval Mode | HitRate@5 | HitRate@10 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Mean Latency (ms) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `BM25 (tsvector)` | 0.1299 | 0.1818 | 0.0833 | 0.1277 | 0.0920 | 0.0866 | 1565.03 |
+| `Dense (pgvector)` | 0.1688 | 0.2468 | 0.0974 | 0.1584 | 0.1187 | 0.1096 | 1294.95 |
+| `Hybrid RRF` | 0.1948 | 0.2078 | 0.1234 | 0.1450 | 0.1112 | 0.1046 | 1473.47 |
+| `Hybrid RRF + KG + bge-reranker-v2-m3` | 0.1948 | 0.2078 | 0.1234 | 0.1450 | 0.1112 | 0.1046 | 2452.92 |
 
-* **Temporal Leakage Harness (`eval/harness_temporal.py`):** `20/20` fixtures passed (`0` post-cutoff violations, non-empty pre-cutoff retrieval verified on every fixture); measured p50 search+rerank latency `675.78 ms`, p95 `720.27 ms` (`eval/results.json`).
+* **Temporal Leakage Harness (`eval/harness_temporal.py`):** `20/20` fixtures passed (`0` post-cutoff violations, non-empty pre-cutoff retrieval verified on every fixture); measured p50 search+rerank latency `639.34 ms`, p95 `677.77 ms` (`eval/results.json`).
 
-### Why `Dense (pgvector)` Beats `Hybrid RRF + Reranker` on MRR@10
+### Retrieval Bottlenecks Under Strict Single-Filing Un-Oracled Evaluation
 
-Stage-by-stage inspection of FinanceBench queries reveals an informative systems trade-off rather than KG interference or cross-encoder truncation:
+Inspecting FinanceBench failure modes under strict `form_type + period_of_report` gold alignment highlights three concrete engineering takeaways:
 
-1. **Unweighted RRF Dilution (`0.7328 -> 0.6695`):** Equal-weight Reciprocal Rank Fusion (`1 / (60 + rank)`) blends weaker `OR`-based SQL `tsvector` matches (`BM25 MRR@10 = 0.5227`) on equal footing with `pgvector` cosine matches (`0.7328`). When `BM25` ranks a gold chunk far down the list (e.g., `AMD` query `financebench_id_00222`: `Dense rank 1`, `BM25 rank 28`), unweighted RRF demotes it to `rank 8` before reranking.
-2. **KG Edges & Sequence Length Were Not the Bottleneck:** Across sampled queries, `0` KG peer chunks entered the final top-10 to displace gold evidence, and chunk sizes average ~270 words (well below `BAAI/bge-reranker-v2-m3`'s 512-token limit).
-3. **Cross-Encoder Recovery (`0.6695 -> 0.6751`):** `BAAI/bge-reranker-v2-m3` consistently recovers ranking signal over `Hybrid RRF` while preserving peak `Recall@10 = 0.9068`, though zero-shot cross-encoding still occasionally favors MD&A prose over dense financial tables (`financebench_id_00995`). Assigning higher RRF weight to `Dense` retrieval before reranking is a straightforward next step.
+1. **Multi-Year Cross-Filing Ambiguity & Table Flattening:** When `before_cutoff` spans multiple fiscal years (`2019–2025`), semantic queries without explicit period locks frequently rank prior-year `10-K` narrative sections above the exact target year's financial statement, while the `max_chunks=160` ingestion cap truncates late `Item 8` tables on very long 10-Ks.
+2. **Dense Breadth vs. Hybrid Precision:** `Dense (pgvector)` achieves the highest top-10 coverage (`HitRate@10 = 0.2468`, `Recall@10 = 0.1584`, `MRR@10 = 0.1187`), whereas unweighted `Hybrid RRF` sharpens top-5 hits (`HitRate@5: 0.1688 -> 0.1948`, `Recall@5: 0.0974 -> 0.1234`).
+3. **Top-K Pool Parity on Unweighted Rerank:** Because both `Hybrid RRF` and `Hybrid RRF + KG + bge-reranker-v2-m3` rerank within a bounded candidate pool without weighted dense priority or table-preserving chunking, moving to Markdown/HTML table extraction and higher chunk budgets directly targets both `Recall@10` and downstream QA faithfulness.
 
-### QA Model Comparison on Identical Retrieved Evidence (`llama3.2:latest` vs. `qwen2.5:7b`)
+### QA Model Comparison (`llama3.2:latest` vs. `qwen2.5:7b`)
 
-Running the baseline self-judged 20-question audit in `eval/patronus_financebench_150.py` with `llama3.2:latest` yielded `6/20` (`30.0%`) citation passes and `0/20` (`0.0%`) faithful passes. To separate **retrieval quality (`Recall@10 = 0.9068`)** from **3B local model reasoning/arithmetic limits**, `eval/qa_model_comparison.py` re-evaluated those exact same 20 questions and identical retrieved chunks side-by-side under a unified `qwen2.5:7b` LLM-as-a-Judge (`eval/qa_model_comparison.json`, raw logs in `eval/qa_model_comparison.jsonl`):
+Running the baseline self-judged 20-question audit in `eval/patronus_financebench_150.py` with `llama3.2:latest` yielded `6/20` (`30.0%`) citation passes and `0/20` (`0.0%`) faithful passes. To separate **3B local model capacity** from **retrieval gaps**, `eval/qa_model_comparison.py` evaluated the exact same 20 questions and identical retrieved chunks side-by-side under a unified `qwen2.5:7b` LLM-as-a-Judge (`eval/qa_model_comparison.json`, raw logs in `eval/qa_model_comparison.jsonl`):
 
 | QA Generator (`Ollama`) | Faithful (All 20) | Faithful (13 In-Corpus) | Valid Citations (All 20) | Non-Abstention | Mean LLM Latency |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -102,7 +102,7 @@ Running the baseline self-judged 20-question audit in `eval/patronus_financebenc
 | `qwen2.5:7b` (7B) | 3 / 20 (15.0%) | 3 / 13 (23.1%) | 11 / 20 (55.0%) | 12 / 20 | 40,930.18 ms |
 
 * **Corpus Cutoff Abstention (`7/20`):** Seven sampled FinanceBench questions target pre-2019 filings (`FY2015–FY2018`, outside the `2019–2025` EDGAR corpus), so `retrieved_count = 0` and both models deterministically abstain with `No evidence found...` without hallucinating.
-* **Generation Bottleneck:** Upgrading from 3B (`llama3.2`) to 7B (`qwen2.5:7b`) tripled answer faithfulness on identical evidence (`5% -> 15%` overall, `7.7% -> 23.1%` in-corpus) and hit `11/13` (`84.6%`) valid inline `[filing_id:chunk_id]` citations on in-corpus questions. Remaining misses stem from multi-table accounting arithmetic (e.g., fixed-asset turnover, ROA sign/numerator aggregation) where frontier API models (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `GROQ_API_KEY` in `.env`) can be dropped in seamlessly via `QAEngine`.
+* **Generation vs. Retrieval Takeaways:** Upgrading from 3B (`llama3.2`) to 7B (`qwen2.5:7b`) tripled faithfulness on identical evidence (`5% -> 15%` overall, `7.7% -> 23.1%` in-corpus) and hit `11/13` (`84.6%`) valid inline `[filing_id:chunk_id]` citations on in-corpus questions. Frontier cloud providers (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, or `GROQ_API_KEY` in `.env`) are supported via `QAEngine`.
 
 ---
 

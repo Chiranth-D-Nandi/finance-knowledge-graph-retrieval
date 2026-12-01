@@ -1,35 +1,48 @@
 {
-  "timestamp": "2026-12-01T12:49:54.808365+00:00",
+  "timestamp": "2026-12-01T18:34:49.664403+00:00",
   "total_financebench_questions": 150,
-  "questions_with_corpus_evidence": 118,
+  "questions_with_corpus_evidence": 77,
+  "oracle_entity_filter": false,
+  "relevant_chunks_per_query_stats": {
+    "median": 2.0,
+    "max": 6
+  },
   "ablation_table": {
     "BM25 (tsvector)": {
-      "Recall@5": 0.6695,
-      "Recall@10": 0.7712,
-      "MRR@10": 0.5227,
-      "NDCG@10": 0.4027,
-      "Mean Latency (ms)": 123.5673
+      "HitRate@5": 0.1299,
+      "HitRate@10": 0.1818,
+      "Recall@5": 0.0833,
+      "Recall@10": 0.1277,
+      "MRR@10": 0.092,
+      "NDCG@10": 0.0866,
+      "Mean Latency (ms)": 1565.0288
     },
     "Dense (pgvector)": {
-      "Recall@5": 0.8305,
-      "Recall@10": 0.9068,
-      "MRR@10": 0.7328,
-      "NDCG@10": 0.5862,
-      "Mean Latency (ms)": 100.9689
+      "HitRate@5": 0.1688,
+      "HitRate@10": 0.2468,
+      "Recall@5": 0.0974,
+      "Recall@10": 0.1584,
+      "MRR@10": 0.1187,
+      "NDCG@10": 0.1096,
+      "Mean Latency (ms)": 1294.951
     },
     "Hybrid RRF": {
-      "Recall@5": 0.8136,
-      "Recall@10": 0.9068,
-      "MRR@10": 0.6695,
-      "NDCG@10": 0.537,
-      "Mean Latency (ms)": 156.1293
+      "HitRate@5": 0.1948,
+      "HitRate@10": 0.2078,
+      "Recall@5": 0.1234,
+      "Recall@10": 0.145,
+      "MRR@10": 0.1112,
+      "NDCG@10": 0.1046,
+      "Mean Latency (ms)": 1473.4718
     },
     "Hybrid RRF + KG + bge-reranker-v2-m3": {
-      "Recall@5": 0.8136,
-      "Recall@10": 0.9068,
-      "MRR@10": 0.6751,
-      "NDCG@10": 0.5383,
-      "Mean Latency (ms)": 875.1577
+      "HitRate@5": 0.1948,
+      "HitRate@10": 0.2078,
+      "Recall@5": 0.1234,
+      "Recall@10": 0.145,
+      "MRR@10": 0.1112,
+      "NDCG@10": 0.1046,
+      "Mean Latency (ms)": 2452.9222
     }
   },
   "qa_judge_summary": {
@@ -45,5 +58,5 @@
     "pass_rate": 1.0,
     "violations": []
   },
-  "raw_jsonl_path": "C:\\Users\\chiranth\\Downloads\\getmehired\\eval\\patronus_financebench_raw.jsonl"
+  "raw_jsonl_path": "eval/patronus_financebench_raw.jsonl"
 }

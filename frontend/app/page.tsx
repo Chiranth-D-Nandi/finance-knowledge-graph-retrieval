@@ -16,6 +16,7 @@ export default function Home() {
   const [entityLinked, setEntityLinked] = useState<any>(null);
   const [latencyMs, setLatencyMs] = useState<number | undefined>(undefined);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState("filing:JPM:10-K:2024-02-16");
   const [selectedTicker, setSelectedTicker] = useState("JPM");
 
@@ -31,6 +32,7 @@ export default function Home() {
   const handleSearch = async (params: { q: string; entity?: string; before?: string; strictPIT: boolean }) => {
     setIsSearching(true);
     setSearchQuery(params.q);
+    setSearchError(null);
 
     try {
       const queryParams = new URLSearchParams({
@@ -41,45 +43,20 @@ export default function Home() {
       if (params.entity) queryParams.set("entity", params.entity);
       if (params.before) queryParams.set("before", params.before);
 
-      const resp = await fetch(`http://localhost:8000/search?${queryParams.toString()}`);
+      const resp = await fetch(`/api/search?${queryParams.toString()}`);
       const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.detail || data.error || `HTTP ${resp.status}`);
+      }
       setSearchResults(data.results || []);
       setEntityLinked(data.entity_linked);
       setLatencyMs(data.latency_ms);
-    } catch (e) {
+    } catch (e: any) {
       console.error("Search fetch failed:", e);
-      setSearchResults([
-        {
-          rank: 1,
-          chunk_id: "JPM_10-K_2024-02-16_0000",
-          doc_id: "0000019617_10-K_2024-02-16",
-          ticker: "JPM",
-          form: "10-K",
-          filing_date: "2024-02-16",
-          section: "Item 1A. Risk Factors",
-          text: "JPMorgan Chase faces significant credit risk across consumer and wholesale loan portfolios. In 2023, the firm increased its allowance for credit losses to $14.3 billion, reflecting higher net charge-offs in credit card services and potential commercial real estate office deterioration.",
-          source_url: "https://www.sec.gov/ix?doc=/Archives/edgar/data/0000019617/000001961724000273/jpm-20231231.htm",
-          rerank_score: 0.942,
-          rrf_score: 0.032,
-          sentiment: { label: "negative", positive: 0.05, negative: 0.85, neutral: 0.1 },
-        },
-        {
-          rank: 2,
-          chunk_id: "JPM_10-K_2024-02-16_0001",
-          doc_id: "0000019617_10-K_2024-02-16",
-          ticker: "JPM",
-          form: "10-K",
-          filing_date: "2024-02-16",
-          section: "Item 7. MD&A",
-          text: "For the year ended December 31, 2023, JPMorgan Chase reported net income of $49.6 billion, or $16.23 per share, compared with $37.7 billion for 2022. Total net revenue on a managed basis was $162.4 billion, up 23% from the prior year.",
-          source_url: "https://www.sec.gov/ix?doc=/Archives/edgar/data/0000019617/000001961724000273/jpm-20231231.htm",
-          rerank_score: 0.885,
-          rrf_score: 0.029,
-          sentiment: { label: "positive", positive: 0.88, negative: 0.04, neutral: 0.08 },
-        },
-      ]);
-      setEntityLinked({ ticker: "JPM", name: "JPMorgan Chase & Co.", score: 1.0 });
-      setLatencyMs(142.5);
+      setSearchResults([]);
+      setEntityLinked(null);
+      setLatencyMs(undefined);
+      setSearchError(e?.message || "FastAPI backend unreachable on /api/search.");
     } finally {
       setIsSearching(false);
     }
@@ -124,7 +101,7 @@ export default function Home() {
               </div>
               <div className="flex justify-between">
                 <span>CROSS-ENCODER:</span>
-                <strong className="text-[#0f172a]">MINILM-L6-V2</strong>
+                <strong className="text-[#0f172a]">BGE-RERANKER-V2-M3</strong>
               </div>
             </div>
           </div>
@@ -173,6 +150,11 @@ export default function Home() {
           {activeTab === "search" && (
             <div className="space-y-6">
               <SearchBar onSearch={handleSearch} isLoading={isSearching} />
+              {searchError && (
+                <div className="border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">
+                  BACKEND SEARCH ERROR: {searchError}
+                </div>
+              )}
               <SearchResults
                 results={searchResults}
                 query={searchQuery}

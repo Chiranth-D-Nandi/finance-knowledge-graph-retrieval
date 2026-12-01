@@ -5,7 +5,8 @@ export async function GET(
   { params }: { params: { eventId: string } }
 ) {
   try {
-    const backendUrl = `http://127.0.0.1:8000/impact/${params.eventId}`;
+    const baseUrl = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+    const backendUrl = `${baseUrl}/impact/${params.eventId}`;
     const resp = await fetch(backendUrl);
     const data = await resp.json();
     return NextResponse.json(data, { status: resp.status });

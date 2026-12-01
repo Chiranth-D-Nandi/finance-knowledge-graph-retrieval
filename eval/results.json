@@ -2,8 +2,8 @@
   "metadata": {
     "system": "Financial Knowledge Graph & Temporal Retrieval Platform",
     "version": "2.0.0",
-    "git_sha": "03a1106840ddcb3559336709891545b82629e2e7",
-    "timestamp": "2026-12-01T12:54:23.103470+00:00",
+    "git_sha": "09798b121fa6edb6a7e600f7b06522f6004fa2b4",
+    "timestamp": "2026-12-01T18:36:34.159114+00:00",
     "embedding_model": "BAAI/bge-base-en-v1.5",
     "reranker_model": "BAAI/bge-reranker-v2-m3",
     "seed": 42,
@@ -18,62 +18,75 @@
   },
   "fiqa_retrieval_ablations": {
     "BM25 Only": {
-      "nDCG@10": 0.5725,
-      "Recall@10": 0.8,
-      "MRR": 0.6286,
-      "mean_latency_ms": 20.7381
+      "nDCG@10": 0.7666,
+      "Recall@10": 0.2922,
+      "MRR": 0.7778,
+      "mean_latency_ms": 32.595
     },
     "Dense (BGE Zero-Shot)": {
-      "nDCG@10": 0.5445,
-      "Recall@10": 0.6,
-      "MRR": 0.6,
-      "mean_latency_ms": 48.5322
+      "nDCG@10": 0.7327,
+      "Recall@10": 0.2777,
+      "MRR": 0.75,
+      "mean_latency_ms": 56.5549
     },
     "Hybrid RRF (No Rerank)": {
-      "nDCG@10": 0.5445,
-      "Recall@10": 0.6,
-      "MRR": 0.6,
-      "mean_latency_ms": 47.6355
+      "nDCG@10": 0.75,
+      "Recall@10": 0.2797,
+      "MRR": 0.75,
+      "mean_latency_ms": 52.6106
     },
     "Final (Hybrid + KG + Reranker)": {
-      "nDCG@10": 0.6506,
-      "Recall@10": 1.0,
-      "MRR": 0.6867,
-      "mean_latency_ms": 2528.7021
+      "nDCG@10": 0.75,
+      "Recall@10": 0.2797,
+      "MRR": 0.75,
+      "mean_latency_ms": 4830.6562
     }
   },
   "patronus_financebench_150": {
-    "timestamp": "2026-12-01T12:49:54.808365+00:00",
+    "timestamp": "2026-12-01T18:34:49.664403+00:00",
     "total_financebench_questions": 150,
-    "questions_with_corpus_evidence": 118,
+    "questions_with_corpus_evidence": 77,
+    "oracle_entity_filter": false,
+    "relevant_chunks_per_query_stats": {
+      "median": 2.0,
+      "max": 6
+    },
     "ablation_table": {
       "BM25 (tsvector)": {
-        "Recall@5": 0.6695,
-        "Recall@10": 0.7712,
-        "MRR@10": 0.5227,
-        "NDCG@10": 0.4027,
-        "Mean Latency (ms)": 123.5673
+        "HitRate@5": 0.1299,
+        "HitRate@10": 0.1818,
+        "Recall@5": 0.0833,
+        "Recall@10": 0.1277,
+        "MRR@10": 0.092,
+        "NDCG@10": 0.0866,
+        "Mean Latency (ms)": 1565.0288
       },
       "Dense (pgvector)": {
-        "Recall@5": 0.8305,
-        "Recall@10": 0.9068,
-        "MRR@10": 0.7328,
-        "NDCG@10": 0.5862,
-        "Mean Latency (ms)": 100.9689
+        "HitRate@5": 0.1688,
+        "HitRate@10": 0.2468,
+        "Recall@5": 0.0974,
+        "Recall@10": 0.1584,
+        "MRR@10": 0.1187,
+        "NDCG@10": 0.1096,
+        "Mean Latency (ms)": 1294.951
       },
       "Hybrid RRF": {
-        "Recall@5": 0.8136,
-        "Recall@10": 0.9068,
-        "MRR@10": 0.6695,
-        "NDCG@10": 0.537,
-        "Mean Latency (ms)": 156.1293
+        "HitRate@5": 0.1948,
+        "HitRate@10": 0.2078,
+        "Recall@5": 0.1234,
+        "Recall@10": 0.145,
+        "MRR@10": 0.1112,
+        "NDCG@10": 0.1046,
+        "Mean Latency (ms)": 1473.4718
       },
       "Hybrid RRF + KG + bge-reranker-v2-m3": {
-        "Recall@5": 0.8136,
-        "Recall@10": 0.9068,
-        "MRR@10": 0.6751,
-        "NDCG@10": 0.5383,
-        "Mean Latency (ms)": 875.1577
+        "HitRate@5": 0.1948,
+        "HitRate@10": 0.2078,
+        "Recall@5": 0.1234,
+        "Recall@10": 0.145,
+        "MRR@10": 0.1112,
+        "NDCG@10": 0.1046,
+        "Mean Latency (ms)": 2452.9222
       }
     },
     "qa_judge_summary": {
@@ -89,7 +102,7 @@
       "pass_rate": 1.0,
       "violations": []
     },
-    "raw_jsonl_path": "C:\\Users\\chiranth\\Downloads\\getmehired\\eval\\patronus_financebench_raw.jsonl"
+    "raw_jsonl_path": "eval/patronus_financebench_raw.jsonl"
   },
   "financebench": {},
   "custom_pit_qa_200": {},
@@ -102,9 +115,9 @@
   },
   "latency_stats_ms": {
     "samples": 20,
-    "p50": 675.78,
-    "p95": 720.27,
-    "min": 635.67,
-    "max": 755.06
+    "p50": 639.34,
+    "p95": 677.77,
+    "min": 615.6,
+    "max": 783.12
   }
 }

@@ -81,11 +81,11 @@ def evaluate_fiqa_baselines(
         terms = item["relevant_terms"]
         ticker = item["target_ticker"]
 
-        # Identify ground-truth relevant chunks strictly from corpus
+        # Identify ground-truth relevant chunks strictly from corpus text matches
         relevant_ids = set()
         for c in chunks:
             text_lower = c["text"].lower()
-            if any(term in text_lower for term in terms) or c.get("ticker") == ticker:
+            if any(term in text_lower for term in terms):
                 relevant_ids.add(c["chunk_id"])
 
         if not relevant_ids:

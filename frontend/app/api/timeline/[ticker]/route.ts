@@ -6,7 +6,8 @@ export async function GET(
 ) {
   try {
     const { searchParams } = new URL(request.url);
-    const backendUrl = `http://127.0.0.1:8000/timeline/${params.ticker}?${searchParams.toString()}`;
+    const baseUrl = process.env.BACKEND_URL || "http://127.0.0.1:8000";
+    const backendUrl = `${baseUrl}/timeline/${params.ticker}?${searchParams.toString()}`;
     const resp = await fetch(backendUrl);
     const data = await resp.json();
     return NextResponse.json(data, { status: resp.status });

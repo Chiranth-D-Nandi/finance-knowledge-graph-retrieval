@@ -14,7 +14,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from eval.harness_temporal import run_temporal_leakage_suite
-from eval.metrics import mrr, ndcg_at_k, recall_at_k
+from eval.metrics import hit_rate_at_k, mrr, ndcg_at_k, recall_at_k
 from src.config import settings
 from src.generation.qa_engine import QAEngine
 from src.retrieval.engine import RetrievalEngine
@@ -116,14 +116,25 @@ def _load_company_corpus_from_db_or_engine(
         as_of_dt = parse_timestamp_utc(before_cutoff) if before_cutoff else datetime.now(timezone.utc)
         sql = text(
             """
-            SELECT chunk_id, ticker, filing_date, text
+            SELECT chunk_id, filing_id, ticker, form_type, filing_date, period_of_report, text
             FROM filing_chunks
             WHERE ticker = :ticker AND acceptance_datetime <= :as_of_ts
             """
         )
         with session_scope(retrieval_engine.pg_retriever.database_url) as sess:
             rows = sess.execute(sql, {"ticker": ticker, "as_of_ts": as_of_dt}).mappings().all()
-        docs = [{"chunk_id": r["chunk_id"], "ticker": r["ticker"], "text": r["text"]} for r in rows]
+        docs = [
+            {
+                "chunk_id": r["chunk_id"],
+                "filing_id": r["filing_id"],
+                "ticker": r["ticker"],
+                "form": r["form_type"],
+                "filing_date": r["filing_date"],
+                "period_of_report": r["period_of_report"],
+                "text": r["text"],
+            }
+            for r in rows
+        ]
         cache[key] = docs
         return docs
 
@@ -135,42 +146,141 @@ def _load_company_corpus_from_db_or_engine(
     return docs
 
 
+def _parse_date_year_month(val: Any) -> tuple[int, int]:
+    if val is None:
+        return (0, 0)
+    if hasattr(val, "year") and hasattr(val, "month"):
+        return (int(val.year), int(val.month))
+    m = re.match(r"(\d{4})-(\d{2})", str(val))
+    if m:
+        return (int(m.group(1)), int(m.group(2)))
+    return (0, 0)
+
+
+def _filter_corpus_to_gold_filing(
+    full_company_corpus: List[Dict[str, Any]],
+    doc_name: str = "",
+    doc_type: Optional[str] = None,
+    doc_period: Optional[Any] = None,
+) -> List[Dict[str, Any]]:
+    """Restrict candidate chunks strictly to the filing matching gold doc_name form + fiscal period."""
+    if not full_company_corpus:
+        return []
+
+    dt_low = (doc_type or "").lower()
+    dn_up = (doc_name or "").upper()
+    if dt_low == "10k" or "_10K" in dn_up:
+        form_target = "10-K"
+    elif dt_low == "10q" or "_10Q" in dn_up:
+        form_target = "10-Q"
+    elif dt_low in {"earnings", "8k"}:
+        # SEC EDGAR corpus ingests 10-K / 10-Q only; never falsely align Earnings/8-K to 10-Ks.
+        return []
+    else:
+        form_target = None
+
+    m_yr = re.search(r"(20\d{2})", dn_up)
+    target_yr = int(str(doc_period)[:4]) if doc_period is not None else (int(m_yr.group(1)) if m_yr else 0)
+    q_match = re.search(r"Q([1-4])", dn_up)
+    target_q = int(q_match.group(1)) if q_match else 0
+
+    candidates = [
+        c for c in full_company_corpus
+        if not form_target or str(c.get("form") or c.get("form_type") or "") == form_target
+    ]
+    if not candidates:
+        return []
+    if not target_yr:
+        return candidates
+
+    filings_meta: Dict[str, tuple[tuple[int, int], tuple[int, int]]] = {}
+    for c in candidates:
+        fid = str(c.get("filing_id") or c.get("doc_id") or "")
+        if fid and fid not in filings_meta:
+            p_ym = _parse_date_year_month(c.get("period_of_report"))
+            f_ym = _parse_date_year_month(c.get("filing_date"))
+            filings_meta[fid] = (p_ym, f_ym)
+
+    matched_fids: List[str] = []
+    if form_target == "10-K":
+        matched_fids = [fid for fid, (p_ym, _) in filings_meta.items() if p_ym[0] == target_yr]
+        if not matched_fids:
+            matched_fids = [
+                fid for fid, (p_ym, _) in filings_meta.items()
+                if p_ym[0] == target_yr + 1 and 1 <= p_ym[1] <= 2
+            ]
+        if not matched_fids:
+            matched_fids = [
+                fid for fid, (_, f_ym) in filings_meta.items()
+                if f_ym[0] == target_yr + 1 and 1 <= f_ym[1] <= 5
+            ]
+    else:
+        for fid, (p_ym, f_ym) in filings_meta.items():
+            ref_y, ref_m = p_ym if p_ym[0] else f_ym
+            if ref_y == target_yr and (target_q == 0 or ((ref_m - 1) // 3 + 1) == target_q):
+                matched_fids.append(fid)
+
+    if not matched_fids:
+        return []
+
+    target_fid = sorted(matched_fids)[0]
+    return [c for c in candidates if str(c.get("filing_id") or c.get("doc_id") or "") == target_fid]
+
+
 def _identify_relevant_chunks_from_corpus(
     ticker: str,
     evidence_list: List[Dict[str, Any]],
     full_company_corpus: List[Dict[str, Any]],
+    doc_name: str = "",
+    doc_type: Optional[str] = None,
+    doc_period: Optional[Any] = None,
 ) -> set[str]:
     """
-    Determine ground-truth relevant chunk IDs across the FULL company corpus
-    by matching FinanceBench gold numeric & key phrases from `evidence_text`.
+    Determine ground-truth relevant chunk IDs strictly within the matching gold SEC filing
+    (matching form + fiscal period) by scoring distinctive numeric & bigram evidence overlap.
     """
+    scoped_corpus = _filter_corpus_to_gold_filing(
+        full_company_corpus,
+        doc_name=doc_name,
+        doc_type=doc_type,
+        doc_period=doc_period,
+    )
+    if not scoped_corpus:
+        return set()
+
     gold_phrases: List[str] = []
     for ev in evidence_list:
         txt = (ev.get("evidence_text") or "").lower()
-        nums = re.findall(r"\$?\d[\d,\.]{2,}", txt)
+        nums = [n for n in re.findall(r"\$?\d[\d,\.]{2,}", txt) if not re.fullmatch(r"20[12]\d", n)]
         gold_phrases.extend(nums[:14])
         words = [
             w for w in re.findall(r"[a-z]{4,}", txt)
             if w not in {
                 "table", "contents", "company", "subsidiaries", "years", "ended",
-                "december", "millions", "dollars", "consolidated", "statement",
+                "december", "millions", "dollars", "consolidated", "statement", "note", "page",
             }
         ]
         for i in range(0, min(len(words) - 1, 24), 2):
             gold_phrases.append(f"{words[i]} {words[i+1]}")
 
-    if not gold_phrases or not full_company_corpus:
+    if not gold_phrases:
         return set()
 
-    # Deduplicate phrases
     unique_phrases = list(dict.fromkeys(gold_phrases))
-    relevant: set[str] = set()
-    for c in full_company_corpus:
+    min_hits = 3 if len(unique_phrases) >= 4 else max(1, len(unique_phrases))
+    scored: List[tuple[int, str]] = []
+    for c in scoped_corpus:
         c_low = c["text"].lower()
         hits = sum(1 for gp in unique_phrases if gp in c_low)
-        if hits >= 2:
-            relevant.add(c["chunk_id"])
-    return relevant
+        if hits >= min_hits:
+            scored.append((hits, c["chunk_id"]))
+
+    if not scored:
+        return set()
+    max_hits = max(h for h, _ in scored)
+    threshold = max(min_hits, int(0.65 * max_hits))
+    top_scored = sorted((item for item in scored if item[0] >= threshold), reverse=True)[:8]
+    return {cid for _, cid in top_scored}
 
 
 def llm_judge_answer(
@@ -255,11 +365,20 @@ def evaluate_patronus_financebench(
     ]
 
     summary_table: Dict[str, Dict[str, float]] = {
-        label: {"Recall@5": 0.0, "Recall@10": 0.0, "MRR@10": 0.0, "NDCG@10": 0.0, "Mean Latency (ms)": 0.0}
+        label: {
+            "HitRate@5": 0.0,
+            "HitRate@10": 0.0,
+            "Recall@5": 0.0,
+            "Recall@10": 0.0,
+            "MRR@10": 0.0,
+            "NDCG@10": 0.0,
+            "Mean Latency (ms)": 0.0,
+        }
         for label, _, _ in modes
     }
 
     evaluated_retrieval_count = 0
+    relevant_counts_per_q: List[int] = []
     qa_faithful_passes = 0
     qa_citation_passes = 0
     qa_evaluated = 0
@@ -274,9 +393,11 @@ def evaluate_patronus_financebench(
 
         question_text = item["question"]
         doc_name = item.get("doc_name", "")
-        before_cutoff = _extract_doc_year_cutoff(doc_name, item.get("doc_period"))
+        doc_type = item.get("doc_type")
+        doc_period = item.get("doc_period")
+        before_cutoff = _extract_doc_year_cutoff(doc_name, doc_period)
 
-        # Identify ground-truth relevant chunks across the FULL company corpus (no top-10 selection bias!)
+        # Identify ground-truth relevant chunks strictly from the matching gold filing (form + fiscal period)
         full_company_corpus = _load_company_corpus_from_db_or_engine(
             ticker=ticker,
             retrieval_engine=retrieval_engine,
@@ -287,13 +408,17 @@ def evaluate_patronus_financebench(
             ticker=ticker,
             evidence_list=item.get("evidence", []),
             full_company_corpus=full_company_corpus,
+            doc_name=doc_name,
+            doc_type=doc_type,
+            doc_period=doc_period,
         )
 
+        # Un-oracled retrieval: do NOT pass gold entity=ticker; resolve entities organically from query text.
         mode_results: Dict[str, Dict[str, Any]] = {}
         for label, mode_key, use_rerank in modes:
             res = retrieval_engine.search(
                 query=question_text,
-                entity=ticker,
+                entity=None,
                 before=before_cutoff,
                 limit=10,
                 mode=mode_key,
@@ -301,12 +426,15 @@ def evaluate_patronus_financebench(
             )
             mode_results[label] = res
 
-        # Count retrieval metrics over all questions with matchable corpus evidence
+        # Count retrieval metrics over all questions with matchable gold filing evidence
         if relevant_ids:
             evaluated_retrieval_count += 1
+            relevant_counts_per_q.append(len(relevant_ids))
             for label, _, _ in modes:
                 res = mode_results[label]
                 ret_ids = [c["chunk_id"] for c in res.get("results", [])]
+                summary_table[label]["HitRate@5"] += hit_rate_at_k(ret_ids, relevant_ids, k=5)
+                summary_table[label]["HitRate@10"] += hit_rate_at_k(ret_ids, relevant_ids, k=10)
                 summary_table[label]["Recall@5"] += recall_at_k(ret_ids, relevant_ids, k=5)
                 summary_table[label]["Recall@10"] += recall_at_k(ret_ids, relevant_ids, k=10)
                 summary_table[label]["MRR@10"] += mrr(ret_ids[:10], relevant_ids)
@@ -367,6 +495,10 @@ def evaluate_patronus_financebench(
             for m in summary_table[label]:
                 summary_table[label][m] = round(summary_table[label][m] / evaluated_retrieval_count, 4)
 
+    rel_sorted = sorted(relevant_counts_per_q)
+    rel_median = float(rel_sorted[len(rel_sorted) // 2]) if rel_sorted else 0.0
+    rel_max = int(rel_sorted[-1]) if rel_sorted else 0
+
     with open(raw_jsonl_path, "w", encoding="utf-8") as f:
         for rec in raw_audit_records:
             f.write(json.dumps(rec) + "\n")
@@ -377,6 +509,11 @@ def evaluate_patronus_financebench(
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "total_financebench_questions": len(questions),
         "questions_with_corpus_evidence": evaluated_retrieval_count,
+        "oracle_entity_filter": False,
+        "relevant_chunks_per_query_stats": {
+            "median": rel_median,
+            "max": rel_max,
+        },
         "ablation_table": summary_table,
         "qa_judge_summary": {
             "evaluated": qa_evaluated,
@@ -386,7 +523,7 @@ def evaluate_patronus_financebench(
             "citation_rate": round(qa_citation_passes / qa_evaluated, 4) if qa_evaluated else 0.0,
         },
         "temporal_leakage_suite": temporal_report,
-        "raw_jsonl_path": str(raw_jsonl_path),
+        "raw_jsonl_path": "eval/patronus_financebench_raw.jsonl",
     }
 
 

@@ -178,6 +178,8 @@ def run_evaluations(
     for baseline, metrics in fb_ablation.items():
         csv_rows.append({
             "Baseline": baseline,
+            "FinanceBench HitRate@5": metrics.get("HitRate@5", 0.0),
+            "FinanceBench HitRate@10": metrics.get("HitRate@10", 0.0),
             "FinanceBench Recall@5": metrics["Recall@5"],
             "FinanceBench Recall@10": metrics["Recall@10"],
             "FinanceBench MRR@10": metrics["MRR@10"],

@@ -316,21 +316,53 @@ def test_chunker_ner_sentiment_bm25_fusion_reranker_data_quality():
 
 
 def test_financebench_150_loader_and_matching():
-    """Verify Patronus FinanceBench 150 dataset loads and full-corpus matcher identifies gold chunks."""
+    """Verify Patronus FinanceBench 150 dataset loads and strict form+year matcher rejects stale filings."""
+    from eval.metrics import hit_rate_at_k, recall_at_k
+
     rows = load_financebench_150()
     assert len(rows) == 150
     assert _extract_doc_year_cutoff("APPLE_2022_10K", "2022") == "2023-06-30"
 
     corpus = [
-        {"chunk_id": "c_hit", "text": "FY2022 capital expenditures were $1,577 million on manufacturing equipment."},
-        {"chunk_id": "c_miss", "text": "General board governance committee charter."},
+        {
+            "chunk_id": "c_hit",
+            "filing_id": "f_2022_10k",
+            "form": "10-K",
+            "period_of_report": "2022-12-31",
+            "filing_date": "2023-02-08",
+            "text": "FY2022 capital expenditures were $1,577 million on manufacturing equipment.",
+        },
+        {
+            "chunk_id": "c_stale_year",
+            "filing_id": "f_2021_10k",
+            "form": "10-K",
+            "period_of_report": "2021-12-31",
+            "filing_date": "2022-02-09",
+            "text": "FY2022 capital expenditures were $1,577 million on manufacturing equipment.",
+        },
+        {
+            "chunk_id": "c_miss",
+            "filing_id": "f_2022_10k",
+            "form": "10-K",
+            "period_of_report": "2022-12-31",
+            "filing_date": "2023-02-08",
+            "text": "General board governance committee charter.",
+        },
     ]
     matched = _identify_relevant_chunks_from_corpus(
         "MMM",
         [{"evidence_text": "Capital expenditures were $1,577 million for manufacturing equipment in FY2022."}],
         corpus,
+        doc_name="3M_2022_10K",
+        doc_type="10k",
+        doc_period=2022,
     )
-    assert "c_hit" in matched and "c_miss" not in matched
+    assert "c_hit" in matched
+    assert "c_stale_year" not in matched
+    assert "c_miss" not in matched
+
+    assert recall_at_k(["a", "b"], {"a", "c"}, k=2) == 0.5
+    assert hit_rate_at_k(["a", "b"], {"a", "c"}, k=2) == 1.0
 
     v_empty = llm_judge_answer("Q?", "100", ABSTENTION_TEXT, citations_count=0)
     assert v_empty.faithful is False and v_empty.has_valid_citations is False

@@ -7,13 +7,20 @@ import re
 from typing import Any, Dict, List, Set
 
 
-def recall_at_k(retrieved_ids: List[str], relevant_ids: Set[str], k: int = 10) -> float:
-    """Recall@K: 1.0 if at least one relevant document is in top-K, else 0.0."""
+def hit_rate_at_k(retrieved_ids: List[str], relevant_ids: Set[str], k: int = 10) -> float:
+    """Binary HitRate@K: 1.0 if at least one relevant document is in top-K, else 0.0."""
     if not relevant_ids:
         return 0.0
     top_k = retrieved_ids[:k]
-    hits = sum(1 for doc_id in top_k if doc_id in relevant_ids)
-    return 1.0 if hits > 0 else 0.0
+    return 1.0 if any(doc_id in relevant_ids for doc_id in top_k) else 0.0
+
+
+def recall_at_k(retrieved_ids: List[str], relevant_ids: Set[str], k: int = 10) -> float:
+    """Standard IR Recall@K = |Ret_K ∩ Rel| / |Rel|."""
+    if not relevant_ids:
+        return 0.0
+    hits = len(set(retrieved_ids[:k]) & relevant_ids)
+    return round(hits / len(relevant_ids), 4)
 
 
 def ndcg_at_k(retrieved_ids: List[str], relevant_ids: Set[str], k: int = 10) -> float:

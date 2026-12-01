@@ -20,39 +20,25 @@ export default function TimelineView({ initialTicker = "JPM", onSelectEventForIm
   const [ticker, setTicker] = useState(initialTicker);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [timelineError, setTimelineError] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<TimelineEvent | null>(null);
 
   const fetchTimeline = async (t: string) => {
     setIsLoading(true);
+    setTimelineError(null);
     try {
-      const resp = await fetch(`http://localhost:8000/timeline/${t}`);
+      const resp = await fetch(`/api/timeline/${encodeURIComponent(t)}`);
       const data = await resp.json();
-      setEvents(data.events || []);
-      if (data.events && data.events.length > 0) {
-        setSelectedEvent(data.events[0]);
+      if (!resp.ok) {
+        throw new Error(data.detail || data.error || `HTTP ${resp.status}`);
       }
-    } catch (e) {
+      setEvents(data.events || []);
+      setSelectedEvent(data.events && data.events.length > 0 ? data.events[0] : null);
+    } catch (e: any) {
       console.error("Timeline fetch error:", e);
-      const fallbackEvents: TimelineEvent[] = [
-        {
-          date: "2024-05-03",
-          type: "10-Q",
-          title: "Quarterly Report Q1 2024",
-          summary: "JPMorgan Chase filed official 10-Q quarterly disclosure reporting net income of $13.4 billion and Common Equity Tier 1 (CET1) capital ratio of 15.0%.",
-          source_url: "https://www.sec.gov/ix?doc=/Archives/edgar/data/0000019617/000001961724000312/jpm-20240331.htm",
-          node_id: "filing:JPM:10-Q:2024-05-03",
-        },
-        {
-          date: "2024-02-16",
-          type: "10-K",
-          title: "Annual Report Fiscal 2023",
-          summary: "JPMorgan Chase filed statutory 10-K report reflecting total managed revenue of $162.4 billion, net income of $49.6 billion, and allowance for credit losses of $14.3 billion.",
-          source_url: "https://www.sec.gov/ix?doc=/Archives/edgar/data/0000019617/000001961724000273/jpm-20231231.htm",
-          node_id: "filing:JPM:10-K:2024-02-16",
-        },
-      ];
-      setEvents(fallbackEvents);
-      setSelectedEvent(fallbackEvents[1]);
+      setEvents([]);
+      setSelectedEvent(null);
+      setTimelineError(e?.message || `Failed to load timeline from /api/timeline/${t}.`);
     } finally {
       setIsLoading(false);
     }
@@ -100,7 +86,13 @@ export default function TimelineView({ initialTicker = "JPM", onSelectEventForIm
           </div>
 
           <div className="p-5 space-y-4">
-            {events.length === 0 ? (
+            {timelineError ? (
+              <div className="border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">
+                BACKEND TIMELINE ERROR: {timelineError}
+              </div>
+            ) : isLoading ? (
+              <p className="text-xs font-mono text-[#64748b]">Loading filings for {ticker}...</p>
+            ) : events.length === 0 ? (
               <p className="text-xs font-mono text-[#64748b]">Zero historical disclosures indexed for {ticker}.</p>
             ) : (
               events.map((ev, idx) => {
