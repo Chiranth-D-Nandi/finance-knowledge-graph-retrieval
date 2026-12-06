@@ -1,0 +1,17 @@
+{
+  "total_seeded_crashes": 120,
+  "passed": 120,
+  "acked_write_losses": 0,
+  "state_corruptions": 0,
+  "torn_tails_injected_and_healed": 52,
+  "sqlite_wal_control": {
+    "engine": "sqlite3_wal_positive_control",
+    "synchronous": "FULL",
+    "journal_mode": "WAL",
+    "total_seeded_crashes": 100,
+    "passed": 100,
+    "acked_write_losses": 0,
+    "state_corruptions": 0,
+    "torn_wal_tails_injected": 100
+  }
+}
