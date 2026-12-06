@@ -61,9 +61,13 @@ class Settings(BaseSettings):
     MACRO_RAW_DIR: Path = ROOT_DIR / "data" / "raw" / "macro"
     ENTITIES_RAW_DIR: Path = ROOT_DIR / "data" / "raw" / "entities"
     PROCESSED_DIR: Path = ROOT_DIR / "data" / "processed"
+    BITVECDB_DATA_DIR: Path = ROOT_DIR / "data" / "bitvecdb"
     BENCHMARKS_DIR: Path = ROOT_DIR / "data" / "benchmarks"
     SPLITS_DIR: Path = ROOT_DIR / "data" / "splits"
     LOGS_DIR: Path = ROOT_DIR / "logs"
+
+    # Retrieval Backend Selection ("pgvector" | "bitvecdb" | "dual")
+    RETRIEVAL_BACKEND: str = Field(default="pgvector", description="Active default retrieval backend")
 
     # Ingestion & Retrieval Hyperparameters
     CHUNK_SIZE: int = 512

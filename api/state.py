@@ -30,6 +30,7 @@ class AppState:
         self.pg_active: bool = False
         self.retrieval_engine: Optional[RetrievalEngine] = None
         self.pg_retriever: Optional[PgVectorHybridRetriever] = None
+        self.bitvec_retriever: Optional[Any] = None
         self.qa_engine: Optional[QAEngine] = None
         self.kg_builder: Optional[TemporalKGBuilder] = None
         self.kg_store: Optional[BiTemporalKGStore] = None
@@ -63,6 +64,27 @@ class AppState:
             logger.info("AppState initialized in test-override mode (%d chunks).", len(self.chunks))
         else:
             self.chunks = []
+            has_bitvec_store = (
+                (settings.BITVECDB_DATA_DIR / "snapshot.bin").exists()
+                or (settings.BITVECDB_DATA_DIR / "bitvec.wal").exists()
+            )
+            if has_bitvec_store:
+                try:
+                    from backend.retrieval.bitvec_hybrid import BitVecHybridRetriever
+
+                    self.bitvec_retriever = BitVecHybridRetriever(
+                        data_dir=settings.BITVECDB_DATA_DIR,
+                        entity_registry=self.entity_registry,
+                        auto_recover=True,
+                    )
+                    logger.info(
+                        "Initialized BitVecHybridRetriever (%s).",
+                        self.bitvec_retriever.health_stats(),
+                    )
+                except Exception as exc:
+                    logger.warning("BitVecHybridRetriever initialization skipped: %s", exc)
+                    self.bitvec_retriever = None
+
             if check_db_connection(settings.DATABASE_URL):
                 with session_scope(settings.DATABASE_URL) as sess:
                     self.db_chunk_count = int(
@@ -81,6 +103,7 @@ class AppState:
                     entity_registry=self.entity_registry,
                     kg_builder=self.kg_builder,
                     pg_retriever=self.pg_retriever,
+                    bitvec_retriever=self.bitvec_retriever,
                 )
                 logger.info(
                     "AppState initialized with PostgreSQL pgvector (%d indexed chunks, %d entities).",
@@ -96,8 +119,13 @@ class AppState:
                     chunks=[],
                     entity_registry=self.entity_registry,
                     kg_builder=self.kg_builder,
+                    bitvec_retriever=self.bitvec_retriever,
                 )
-                logger.warning("PostgreSQL unavailable; RetrievalEngine initialized with empty index.")
+                if self.bitvec_retriever is not None:
+                    self.db_chunk_count = int(self.bitvec_retriever.health_stats().get("active_docs", 0))
+                    logger.info("PostgreSQL unavailable; RetrievalEngine active with BitVecDB (%d docs).", self.db_chunk_count)
+                else:
+                    logger.warning("PostgreSQL unavailable; RetrievalEngine initialized with empty index.")
 
         self.last_ingest_time = datetime.now(timezone.utc).isoformat()
         self.is_initialized = True

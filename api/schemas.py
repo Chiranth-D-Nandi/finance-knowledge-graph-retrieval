@@ -34,6 +34,7 @@ class SearchResultItem(BaseModel):
 
 
 class SearchResponse(BaseModel):
+    backend: Optional[str] = None
     query: str
     entity_linked: Optional[Dict[str, Any]] = None
     kg_related_entities: List[Dict[str, Any]] = Field(default_factory=list)
@@ -43,6 +44,7 @@ class SearchResponse(BaseModel):
     retrieval_ms: float = 0.0
     rerank_ms: float = 0.0
     latency_ms: float
+    engine_telemetry: Optional[Dict[str, Any]] = None
     results: List[SearchResultItem]
 
 
@@ -51,6 +53,7 @@ class QARequest(BaseModel):
     entity: Optional[str] = Field(default=None, description="Optional entity filter")
     before: Optional[str] = Field(default=None, description="ISO date for point-in-time boundary")
     limit: int = Field(default=10, ge=1, le=20)
+    backend: str = Field(default="pgvector", description="Retrieval backend: pgvector | bitvecdb")
 
 
 class CitationSchema(BaseModel):

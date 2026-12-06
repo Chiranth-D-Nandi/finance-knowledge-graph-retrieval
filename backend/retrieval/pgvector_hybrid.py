@@ -71,6 +71,7 @@ class PgVectorHybridRetriever:
         kg_store: Optional[BiTemporalKGStore] = None,
         reranker: Optional[CrossEncoderReranker] = None,
         device: Optional[str] = None,
+        use_iterative_scan: bool = False,
     ):
         self.database_url = database_url or settings.DATABASE_URL
         self.entity_linker = EntityLinker(registry=entity_registry)
@@ -78,6 +79,7 @@ class PgVectorHybridRetriever:
         self.device = device or ("cuda" if torch.cuda.is_available() and settings.DEVICE == "cuda" else "cpu")
         self.reranker = reranker or CrossEncoderReranker(model_name=settings.RERANKER_MODEL, device=self.device)
         self._embed_model: Any = None
+        self.use_iterative_scan = use_iterative_scan
 
     def _get_embed_model(self):
         if self._embed_model is None:
@@ -132,6 +134,11 @@ class PgVectorHybridRetriever:
             """
         )
         with session_scope(self.database_url) as sess:
+            if self.use_iterative_scan:
+                try:
+                    sess.execute(text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
+                except Exception:
+                    pass
             rows = sess.execute(sql, params).mappings().all()
         return [(_row_to_chunk_dict(r), float(r["score"])) for r in rows]
 
@@ -169,6 +176,11 @@ class PgVectorHybridRetriever:
             """
         )
         with session_scope(self.database_url) as sess:
+            if self.use_iterative_scan:
+                try:
+                    sess.execute(text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
+                except Exception:
+                    pass
             rows = sess.execute(sql, params).mappings().all()
         return [(_row_to_chunk_dict(r), float(r["score"])) for r in rows]
 
@@ -334,4 +346,11 @@ class PgVectorHybridRetriever:
             "rerank_ms": rerank_ms,
             "latency_ms": total_ms,
             "results": results_payload,
+        }
+
+    def health_stats(self) -> Dict[str, Any]:
+        return {
+            "backend": "pgvector",
+            "database_url_configured": bool(self.database_url),
+            "use_iterative_scan": self.use_iterative_scan,
         }

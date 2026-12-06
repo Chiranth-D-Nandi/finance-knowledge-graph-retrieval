@@ -36,6 +36,7 @@ async def generate_grounded_answer(request: QARequest):
             before=request.before,
             limit=request.limit,
             explain=False,
+            backend=request.backend,
         )
         chunks = retrieval_res.get("results", [])
 

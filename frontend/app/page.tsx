@@ -17,6 +17,9 @@ export default function Home() {
   const [latencyMs, setLatencyMs] = useState<number | undefined>(undefined);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [retrievalBackend, setRetrievalBackend] = useState<"pgvector" | "bitvecdb" | "compare">("pgvector");
+  const [engineTelemetry, setEngineTelemetry] = useState<any>(null);
+  const [compareTelemetry, setCompareTelemetry] = useState<any>(null);
   const [selectedEventId, setSelectedEventId] = useState("filing:JPM:10-K:2024-02-16");
   const [selectedTicker, setSelectedTicker] = useState("JPM");
 
@@ -33,6 +36,8 @@ export default function Home() {
     setIsSearching(true);
     setSearchQuery(params.q);
     setSearchError(null);
+    setEngineTelemetry(null);
+    setCompareTelemetry(null);
 
     try {
       const queryParams = new URLSearchParams({
@@ -43,14 +48,35 @@ export default function Home() {
       if (params.entity) queryParams.set("entity", params.entity);
       if (params.before) queryParams.set("before", params.before);
 
-      const resp = await fetch(`/api/search?${queryParams.toString()}`);
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.detail || data.error || `HTTP ${resp.status}`);
+      if (retrievalBackend === "compare") {
+        const resp = await fetch(`/api/search/compare?${queryParams.toString()}`);
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || data.error || `HTTP ${resp.status}`);
+        }
+        const primary = data.bitvecdb || data.pgvector || {};
+        setSearchResults(primary.results || []);
+        setEntityLinked(primary.entity_linked || null);
+        setLatencyMs(primary.latency_ms);
+        setEngineTelemetry(data.bitvecdb?.engine_telemetry || null);
+        setCompareTelemetry({
+          pg_ms: data.pgvector?.latency_ms,
+          bv_ms: data.bitvecdb?.latency_ms,
+          overlap_top_k: data.overlap_top_k,
+          jaccard: data.jaccard_overlap,
+        });
+      } else {
+        queryParams.set("backend", retrievalBackend);
+        const resp = await fetch(`/api/search?${queryParams.toString()}`);
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.detail || data.error || `HTTP ${resp.status}`);
+        }
+        setSearchResults(data.results || []);
+        setEntityLinked(data.entity_linked);
+        setLatencyMs(data.latency_ms);
+        setEngineTelemetry(data.engine_telemetry || null);
       }
-      setSearchResults(data.results || []);
-      setEntityLinked(data.entity_linked);
-      setLatencyMs(data.latency_ms);
     } catch (e: any) {
       console.error("Search fetch failed:", e);
       setSearchResults([]);
@@ -149,6 +175,39 @@ export default function Home() {
         <main className="lg:col-span-9 w-full">
           {activeTab === "search" && (
             <div className="space-y-6">
+              <div className="border border-[#e2e8f0] bg-[#ffffff] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+                <div className="flex items-center gap-2">
+                  <span className="text-[#64748b] uppercase">RETRIEVAL BACKEND:</span>
+                  {(["pgvector", "bitvecdb", "compare"] as const).map((b) => (
+                    <button
+                      key={b}
+                      type="button"
+                      onClick={() => setRetrievalBackend(b)}
+                      className={`px-2.5 py-1 uppercase font-bold transition-colors ${
+                        retrievalBackend === b
+                          ? "bg-[#0f766e] text-white"
+                          : "bg-[#f1f5f9] text-[#334155] border border-[#e2e8f0] hover:text-[#0f172a]"
+                      }`}
+                    >
+                      {b === "compare" ? "SIDE-BY-SIDE COMPARE" : b}
+                    </button>
+                  ))}
+                </div>
+                {engineTelemetry && (
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#0f766e]">
+                    <span>ROUTER: <strong>{engineTelemetry.strategy_used}</strong></span>
+                    <span>SELECTIVITY: <strong>{(Number(engineTelemetry.selectivity || 0) * 100).toFixed(2)}%</strong></span>
+                    <span>C++ TIME: <strong>{(Number(engineTelemetry.latency_us || 0) / 1000).toFixed(2)} ms</strong></span>
+                  </div>
+                )}
+              </div>
+              {compareTelemetry && (
+                <div className="border border-[#cbd5e1] bg-[#f8fafc] px-4 py-2.5 text-xs font-mono text-[#0f172a] flex flex-wrap gap-6">
+                  <span>PGVECTOR LATENCY: <strong>{compareTelemetry.pg_ms ?? "N/A"} ms</strong></span>
+                  <span>BITVECDB LATENCY: <strong className="text-[#0f766e]">{compareTelemetry.bv_ms ?? "N/A"} ms</strong></span>
+                  <span>TOP-K OVERLAP: <strong>{compareTelemetry.overlap_top_k}</strong> (Jaccard {compareTelemetry.jaccard})</span>
+                </div>
+              )}
               <SearchBar onSearch={handleSearch} isLoading={isSearching} />
               {searchError && (
                 <div className="border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">

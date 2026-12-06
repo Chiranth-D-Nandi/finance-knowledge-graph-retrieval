@@ -22,6 +22,20 @@ logger = logging.getLogger("fin_nexus.build_indexes")
 
 
 def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Build/sync BitVecDB and legacy local indices.")
+    parser.add_argument("--sync-bitvecdb", action="store_true", help="Sync PostgreSQL pgvector chunks + KG edges into BitVecDB")
+    args = parser.parse_args()
+
+    if args.sync_bitvecdb:
+        from backend.retrieval.bitvec_sync import sync_from_postgres
+
+        logger.info("Synchronizing PostgreSQL chunks and bi-temporal KG edges into BitVecDB...")
+        res = sync_from_postgres()
+        logger.info("BitVecDB sync complete: %s", res)
+        return
+
     logger.info("Building and persisting search indices...")
     settings.PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 

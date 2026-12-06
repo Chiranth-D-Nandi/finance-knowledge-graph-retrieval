@@ -31,15 +31,17 @@ class RetrievalEngine:
         entity_registry: Optional[List[Dict[str, Any]]] = None,
         kg_builder: Optional[TemporalKGBuilder] = None,
         pg_retriever: Optional[Any] = None,
+        bitvec_retriever: Optional[Any] = None,
     ):
         self.chunks: List[Dict[str, Any]] = chunks or []
         self.entity_linker = EntityLinker(registry=entity_registry)
         self.kg_builder = kg_builder
         self.pg_retriever = pg_retriever
+        self.bitvec_retriever = bitvec_retriever
         self.bm25_index = BM25Index(k1=settings.BM25_K1, b=settings.BM25_B)
         self.dense_index = DenseIndex(model_name=settings.EMBEDDING_MODEL, device=settings.DEVICE)
         self.reranker = CrossEncoderReranker(model_name=settings.RERANKER_MODEL, device=settings.DEVICE)
-        self._is_ready = pg_retriever is not None
+        self._is_ready = (pg_retriever is not None) or (bitvec_retriever is not None)
 
         if self.chunks:
             self.index_chunks(self.chunks)
@@ -62,11 +64,24 @@ class RetrievalEngine:
         explain: bool = False,
         mode: str = "hybrid_kg_rerank",
         use_reranker: bool = True,
+        backend: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Execute full end-to-end hybrid retrieval with entity resolution and temporal constraints.
-        Uses SQL-level pgvector + tsvector + recursive-CTE KG when pg_retriever is active.
+        Routes to BitVecHybridRetriever or PgVectorHybridRetriever when configured,
+        or local BM25 + Dense + TemporalKGBuilder when explicit chunks are supplied.
         """
+        chosen_backend = (backend or settings.RETRIEVAL_BACKEND).lower()
+        if chosen_backend == "bitvecdb" and self.bitvec_retriever is not None:
+            return self.bitvec_retriever.search(
+                query=query,
+                entity=entity,
+                before=before,
+                limit=limit,
+                explain=explain,
+                mode=mode,
+                use_reranker=use_reranker,
+            )
         if self.pg_retriever is not None and not self.chunks:
             return self.pg_retriever.search(
                 query=query,
