@@ -1,6 +1,6 @@
 # Financial Knowledge Graph & Temporal Retrieval Platform
 
-A point-in-time SEC EDGAR financial research copilot backed by PostgreSQL (`pgvector` HNSW + `tsvector` GIN + bi-temporal recursive-CTE Knowledge Graph), cross-encoder reranking (`BAAI/bge-reranker-v2-m3`), grounded multi-provider LLM QA with inline `[filing_id:chunk_id]` citations, and MacKinlay (1997) event study econometrics.
+A point-in-time SEC EDGAR financial research copilot featuring a **pluggable two-layer retrieval architecture**: PostgreSQL (`pgvector` HNSW + `tsvector` GIN + bi-temporal recursive-CTE Knowledge Graph) **and** **BitVecDB**, a custom domain-agnostic C++17 WAL, ACORN-1 filtered-ANN, FANNS selectivity router, AVX2 SIMD, BM25, and bi-temporal graph engine (`bitvecdb/`) integrated via `pybind11` (`_bitvecdb`), alongside cross-encoder reranking (`BAAI/bge-reranker-v2-m3`), grounded multi-provider LLM QA with inline `[filing_id:chunk_id]` citations, and MacKinlay (1997) event study econometrics.
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![PyTorch 2.6 CUDA](https://img.shields.io/badge/PyTorch-2.6%2Bcu124-EE4C2C.svg)](https://pytorch.org/)
@@ -136,14 +136,31 @@ python -m eval.qa_model_comparison --candidate qwen2.5:7b --baseline llama3.2:la
 python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 3. Automated Tests & Linting
+### 3. Automated Tests, BitVecDB Build & Benchmarks
 
 ```bash
+# Build & test C++17 BitVecDB core + crash-consistency harness + Python integration
+make build-bitvecdb
+make test-bitvecdb
+make reproduce
+
+# Full Finance KG lint, typecheck & pytest suites
 ruff check src backend api eval tests
 mypy src backend api
 pytest tests/unit -v --cov=src --cov=backend --cov-fail-under=80
 pytest -v -o addopts="" tests/integration tests/api tests/data tests/e2e
 ```
+
+---
+
+## BitVecDB C++17 Engine & Head-to-Head Benchmarks
+
+BitVecDB (`bitvecdb/`) is built with **zero finance-specific logic** in C++17 and plugs into `backend/retrieval/` via the `RetrievalBackend` protocol (`backend=pgvector | bitvecdb` + `/search/compare` side-by-side endpoint & Next.js UI toggle). See [docs/BITVECDB_ARCHITECTURE.md](docs/BITVECDB_ARCHITECTURE.md) and [docs/BENCHMARKS_BITVECDB.md](docs/BENCHMARKS_BITVECDB.md) for full details.
+
+- **Crash-Consistency (`FaultInjectingVFS`):** `120 / 120` seeded power-loss tests passed (`0` acknowledged write losses, `52` torn WAL tails healed), verified alongside a `100 / 100` SQLite3 WAL (`synchronous=FULL`) positive control (`eval/bitvecdb_crash_report.json`).
+- **Low-Selectivity Filtered ANN (`0.1%–10%` selectivity, `N=20,000`, `dim=128`):** FANNS router + AVX2 SIMD achieves **`1.0000` Recall@10** at **`0.052–0.186 ms`** mean latency (`5,370–19,091 QPS`) vs. Naive Post-Filter HNSW collapsing to `0.010–0.608` Recall@10.
+- **MVCC vs. Coarse `shared_mutex` Concurrency (8 reader threads under continuous writes):** **`44,729 QPS`** (`p99 = 0.96 ms`) vs. `1,534 QPS` (`p99 = 18.05 ms`) — **`29.2x` throughput** and **`18.8x` lower tail latency**.
+- **Point-in-Time Temporal Guard:** **`0.0%` temporal leakage** (`0` violations across `20 / 20` fixtures at `0.19 ms` mean retrieval latency).
 
 ---
 
