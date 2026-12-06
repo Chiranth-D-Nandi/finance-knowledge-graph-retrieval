@@ -63,6 +63,12 @@ data/raw/edgar/filings/*
 data/raw/edgar/submissions/
 data/raw/edgar/xbrl/
 .mypy_cache/
+bitvecdb/build/
+bitvecdb/build_*/
+data/bitvecdb/
+*.pyd
+*.dll
+*.exe
 
 logs/
 *.log
