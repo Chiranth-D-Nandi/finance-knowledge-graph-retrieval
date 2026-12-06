@@ -59,6 +59,7 @@ add_executable(bitvecdb_bench tests/bitvecdb_bench.cpp)
 target_link_libraries(bitvecdb_bench PRIVATE bitvecdb_core)
 
 if(BITVECDB_BUILD_PYTHON)
+    set(Python3_FIND_STRATEGY LOCATION)
     find_package(Python3 COMPONENTS Interpreter Development.Module QUIET)
     if(NOT Python3_FOUND)
         find_package(Python3 COMPONENTS Interpreter Development REQUIRED)

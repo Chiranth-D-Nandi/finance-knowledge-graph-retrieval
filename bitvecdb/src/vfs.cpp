@@ -108,7 +108,7 @@ bool PosixVFS::fsync_dir(const std::string& dir_path) {
     (void)dir_path;
     return true;
 #else
-    int fd = ::open(dir_path.c_str(), O_RDONLY);
+    int fd = ::open(dir_path.empty() ? "." : dir_path.c_str(), O_RDONLY);
     if (fd < 0) return false;
     int rc = ::fsync(fd);
     ::close(fd);

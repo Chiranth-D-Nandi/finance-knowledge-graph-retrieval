@@ -48,7 +48,9 @@ jobs:
 
       - name: Build & test BitVecDB C++17 core
         run: |
-          cmake -S bitvecdb -B bitvecdb/build -DCMAKE_BUILD_TYPE=Release
+          PY_EXE="$(which python)"
+          PYBIND_DIR="$(python -c 'import pybind11; print(pybind11.get_cmake_dir())')"
+          cmake -S bitvecdb -B bitvecdb/build -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PY_EXE" -Dpybind11_DIR="$PYBIND_DIR"
           cmake --build bitvecdb/build -j 4
           ./bitvecdb/build/test_engine_unit
           ./bitvecdb/build/test_crash_consistency /tmp/bitvecdb_crash_report.json
