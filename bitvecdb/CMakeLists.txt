@@ -22,6 +22,7 @@ add_library(bitvecdb_core STATIC
 )
 
 target_include_directories(bitvecdb_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+set_target_properties(bitvecdb_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(bitvecdb_core PRIVATE -Wall -Wextra -Wpedantic)
 
 if(NOT BITVECDB_PORTABLE)

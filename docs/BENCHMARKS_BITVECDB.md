@@ -32,25 +32,25 @@ Clustered unit-normalized corpus across predicate selectivities `0.1%` through `
 
 | Selectivity | System | Strategy | Recall@10 | Mean (ms) | p50 (ms) | p95 (ms) | p99 (ms) | 95% CI (ms) | QPS |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **0.1%** | `BitVecDB (FANNS + ACORN-1)` | `EXACT_SIMD` | **1.0000** | 0.0524 | 0.0402 | 0.0856 | 0.1123 | [0.0463, 0.0584] | **19,091.26** |
-| **0.1%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.0100 | 0.6413 | 0.5687 | 0.9011 | 1.6727 | [0.5509, 0.7318] | 1,559.31 |
-| **1%** | `BitVecDB (FANNS + ACORN-1)` | `EXACT_SIMD` | **1.0000** | 0.0868 | 0.0705 | 0.1656 | 0.2858 | [0.0717, 0.1018] | **11,525.38** |
-| **1%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.0650 | 0.5490 | 0.5153 | 0.7346 | 0.8598 | [0.5143, 0.5838] | 1,821.34 |
-| **5%** | `BitVecDB (FANNS + ACORN-1)` | `EXACT_SIMD` | **1.0000** | 0.1124 | 0.0990 | 0.1627 | 0.2709 | [0.0989, 0.1260] | **8,894.23** |
-| **5%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.4125 | 0.6261 | 0.6091 | 0.8581 | 0.9208 | [0.5853, 0.6669] | 1,597.14 |
-| **10%** | `BitVecDB (FANNS + ACORN-1)` | `EXACT_SIMD` | **1.0000** | 0.1862 | 0.1791 | 0.2795 | 0.4180 | [0.1658, 0.2067] | **5,369.99** |
-| **10%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.6075 | 0.5247 | 0.5212 | 0.7174 | 0.7925 | [0.4865, 0.5629] | 1,905.93 |
-| **25%** | `BitVecDB (FANNS + ACORN-1)` | `HNSW_FILTERED` | 0.5575 | 0.4678 | 0.4626 | 0.5537 | 0.7901 | [0.4383, 0.4973] | 2,137.68 |
-| **25%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.7050 | 0.8365 | 0.8197 | 1.2609 | 1.3187 | [0.7737, 0.8994] | 1,195.43 |
-| **50%** | `BitVecDB (FANNS + ACORN-1)` | `HNSW_FILTERED` | 0.6775 | 0.8862 | 0.8730 | 1.0890 | 1.4773 | [0.8344, 0.9380] | 1,128.43 |
-| **50%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.7850 | 1.2446 | 1.1682 | 1.7050 | 1.7185 | [1.1790, 1.3102] | 803.45 |
-| **100%** | `BitVecDB (FANNS + ACORN-1)` | `HNSW_FILTERED` | 0.8625 | 0.2870 | 0.2632 | 0.4296 | 0.4909 | [0.2660, 0.3080] | **3,484.47** |
-| **100%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.8625 | 0.6793 | 0.6560 | 0.9681 | 1.1097 | [0.6269, 0.7317] | 1,472.10 |
+| **0.1%** | `BitVecDB (FANNS + ACORN-1)` | `EXACT_SIMD` | **1.0000** | 0.0406 | 0.0391 | 0.0426 | 0.0697 | [0.0384, 0.0428] | **24,615.39** |
+| **0.1%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.0100 | 0.3915 | 0.3636 | 0.5254 | 0.6399 | [0.3647, 0.4184] | 2,553.97 |
+| **1%** | `BitVecDB (FANNS + ACORN-1)` | `EXACT_SIMD` | **1.0000** | 0.0632 | 0.0477 | 0.1026 | 0.1287 | [0.0560, 0.0704] | **15,825.29** |
+| **1%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.0650 | 0.4559 | 0.4126 | 0.6978 | 0.9598 | [0.4118, 0.5000] | 2,193.38 |
+| **5%** | `BitVecDB (FANNS + ACORN-1)` | `EXACT_SIMD` | **1.0000** | 0.0918 | 0.0845 | 0.1267 | 0.1378 | [0.0869, 0.0967] | **10,894.73** |
+| **5%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.4125 | 0.4182 | 0.4088 | 0.4971 | 0.5515 | [0.4007, 0.4357] | 2,391.37 |
+| **10%** | `BitVecDB (FANNS + ACORN-1)` | `EXACT_SIMD` | **1.0000** | 0.1535 | 0.1186 | 0.3161 | 0.3958 | [0.1312, 0.1757] | **6,515.93** |
+| **10%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.6075 | 0.4615 | 0.4460 | 0.6237 | 0.6819 | [0.4360, 0.4871] | 2,166.71 |
+| **25%** | `BitVecDB (FANNS + ACORN-1)` | `HNSW_FILTERED` | **0.9850** | 1.6302 | 1.5318 | 1.9814 | 2.9405 | [1.5233, 1.7372] | 613.42 |
+| **25%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.7050 | 0.5963 | 0.5621 | 0.8170 | 1.1150 | [0.5507, 0.6419] | 1,677.03 |
+| **50%** | `BitVecDB (FANNS + ACORN-1)` | `HNSW_FILTERED` | **0.9650** | 1.3059 | 1.2904 | 1.4971 | 1.5674 | [1.2687, 1.3431] | 765.77 |
+| **50%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.7850 | 0.9584 | 0.9271 | 1.0968 | 1.1499 | [0.9351, 0.9817] | 1,043.41 |
+| **100%** | `BitVecDB (FANNS + ACORN-1)` | `HNSW_FILTERED` | **0.9525** | 0.4799 | 0.4653 | 0.5907 | 0.6552 | [0.4596, 0.5001] | 2,083.89 |
+| **100%** | `BitVecDB Naive Post-Filter HNSW` | `HNSW_FILTERED` | 0.8625 | 0.6182 | 0.5845 | 0.9163 | 0.9827 | [0.5673, 0.6692] | 1,617.49 |
 
 **Key Observations:**
-- In the **0.1%–10% point-in-time single-company selectivity regime**, Naive Post-Filter HNSW collapses (`0.0100` to `0.6075` Recall@10), whereas the FANNS router + AVX2 SIMD exact pre-filter achieves **1.0000 Recall@10** at **0.05–0.19 ms mean latency**.
+- In the **0.1%–10% point-in-time single-company selectivity regime**, Naive Post-Filter HNSW collapses (`0.0100` to `0.6075` Recall@10), whereas the FANNS router + AVX2 SIMD exact pre-filter achieves **1.0000 Recall@10** at **0.04–0.15 ms mean latency**.
+- Across **25%–100% selectivity**, `HNSW_FILTERED` (with `ef = max(ef_search * 3, top_k * 12)` and non-matching graph traversal) sustains **0.9525–0.9850 Recall@10**, beating Naive Post-Filter HNSW (`0.7050–0.8625`) across every regime.
 - On the dedicated ACORN-1 unit test (`bitvecdb/tests/test_engine_unit.cpp`, 4% selectivity), forcing `ACORN-1` achieves **1.0000 Recall@10** vs. `0.216` for Naive Post-Filter HNSW.
-- **Honest Limitation:** At `25%–50%` selectivity with `ef_search=64`, `HNSW_FILTERED` trades recall (`0.5575–0.6775`) for speed (`0.47–0.89 ms`) compared to `EXACT_SIMD` (`1.0000` recall at `0.52–1.21 ms` on 20K vectors). Raising `ef_search` or expanding the `ACORN_1` threshold from `15%` to `35%` recovers recall at higher selectivity.
 
 ---
 

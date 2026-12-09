@@ -4,6 +4,848 @@
   "acked_write_losses": 0,
   "state_corruptions": 0,
   "torn_tails_injected_and_healed": 52,
+  "seed_traces": [
+    {
+      "seed": 1,
+      "ops": 11,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 2,
+      "ops": 12,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 3,
+      "ops": 13,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 4,
+      "ops": 14,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 5,
+      "ops": 15,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 6,
+      "ops": 16,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 7,
+      "ops": 17,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 8,
+      "ops": 18,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 9,
+      "ops": 19,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 10,
+      "ops": 20,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 11,
+      "ops": 21,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 12,
+      "ops": 22,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 13,
+      "ops": 23,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 14,
+      "ops": 24,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 15,
+      "ops": 25,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 16,
+      "ops": 26,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 17,
+      "ops": 27,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 18,
+      "ops": 28,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 19,
+      "ops": 29,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 20,
+      "ops": 30,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 21,
+      "ops": 31,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 22,
+      "ops": 32,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 23,
+      "ops": 33,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 24,
+      "ops": 34,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 25,
+      "ops": 35,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 26,
+      "ops": 36,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 27,
+      "ops": 37,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 28,
+      "ops": 38,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 29,
+      "ops": 39,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 30,
+      "ops": 40,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 31,
+      "ops": 41,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 32,
+      "ops": 42,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 33,
+      "ops": 43,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 34,
+      "ops": 44,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 35,
+      "ops": 10,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 36,
+      "ops": 11,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 37,
+      "ops": 12,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 38,
+      "ops": 13,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 39,
+      "ops": 14,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 40,
+      "ops": 15,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 41,
+      "ops": 16,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 42,
+      "ops": 17,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 43,
+      "ops": 18,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 44,
+      "ops": 19,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 45,
+      "ops": 20,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 46,
+      "ops": 21,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 47,
+      "ops": 22,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 48,
+      "ops": 23,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 49,
+      "ops": 24,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 50,
+      "ops": 25,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 51,
+      "ops": 26,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 52,
+      "ops": 27,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 53,
+      "ops": 28,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 54,
+      "ops": 29,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 55,
+      "ops": 30,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 56,
+      "ops": 31,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 57,
+      "ops": 32,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 58,
+      "ops": 33,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 59,
+      "ops": 34,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 60,
+      "ops": 35,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 61,
+      "ops": 36,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 62,
+      "ops": 37,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 63,
+      "ops": 38,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 64,
+      "ops": 39,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 65,
+      "ops": 40,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 66,
+      "ops": 41,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 67,
+      "ops": 42,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 68,
+      "ops": 43,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 69,
+      "ops": 44,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 70,
+      "ops": 10,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 71,
+      "ops": 11,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 72,
+      "ops": 12,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 73,
+      "ops": 13,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 74,
+      "ops": 14,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 75,
+      "ops": 15,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 76,
+      "ops": 16,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 77,
+      "ops": 17,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 78,
+      "ops": 18,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 79,
+      "ops": 19,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 80,
+      "ops": 20,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 81,
+      "ops": 21,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 82,
+      "ops": 22,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 83,
+      "ops": 23,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 84,
+      "ops": 24,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 85,
+      "ops": 25,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 86,
+      "ops": 26,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 87,
+      "ops": 27,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 88,
+      "ops": 28,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 89,
+      "ops": 29,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 90,
+      "ops": 30,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 91,
+      "ops": 31,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 92,
+      "ops": 32,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 93,
+      "ops": 33,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 94,
+      "ops": 34,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 95,
+      "ops": 35,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 96,
+      "ops": 36,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 97,
+      "ops": 37,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 98,
+      "ops": 38,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 99,
+      "ops": 39,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 100,
+      "ops": 40,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 101,
+      "ops": 41,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 102,
+      "ops": 42,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 103,
+      "ops": 43,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 104,
+      "ops": 44,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 105,
+      "ops": 10,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 106,
+      "ops": 11,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 107,
+      "ops": 12,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 108,
+      "ops": 13,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 109,
+      "ops": 14,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 110,
+      "ops": 15,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 111,
+      "ops": 16,
+      "checkpoint": true,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 112,
+      "ops": 17,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 113,
+      "ops": 18,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 114,
+      "ops": 19,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 115,
+      "ops": 20,
+      "checkpoint": false,
+      "torn_tail_healed": true,
+      "passed": true
+    },
+    {
+      "seed": 116,
+      "ops": 21,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 117,
+      "ops": 22,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 118,
+      "ops": 23,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 119,
+      "ops": 24,
+      "checkpoint": false,
+      "torn_tail_healed": false,
+      "passed": true
+    },
+    {
+      "seed": 120,
+      "ops": 25,
+      "checkpoint": true,
+      "torn_tail_healed": false,
+      "passed": true
+    }
+  ],
   "sqlite_wal_control": {
     "engine": "sqlite3_wal_positive_control",
     "synchronous": "FULL",

@@ -46,7 +46,7 @@ jobs:
           pip install -r requirements.txt
           pip install pybind11
 
-      - name: Build & test BitVecDB C++17 core
+      - name: Build & test BitVecDB C++17 core (Release + ASan/UBSan)
         run: |
           PY_EXE="$(which python)"
           PYBIND_DIR="$(python -c 'import pybind11; print(pybind11.get_cmake_dir())')"
@@ -54,6 +54,10 @@ jobs:
           cmake --build bitvecdb/build -j 4
           ./bitvecdb/build/test_engine_unit
           ./bitvecdb/build/test_crash_consistency /tmp/bitvecdb_crash_report.json
+          cmake -S bitvecdb -B bitvecdb/build_asan -DBITVECDB_ENABLE_ASAN=ON -DBITVECDB_BUILD_PYTHON=OFF
+          cmake --build bitvecdb/build_asan -j 4
+          ./bitvecdb/build_asan/test_engine_unit
+          ./bitvecdb/build_asan/test_crash_consistency /tmp/bitvecdb_crash_asan.json --seed 7
 
       - name: Run Ruff lint checks
         run: ruff check src backend api eval tests bitvecdb

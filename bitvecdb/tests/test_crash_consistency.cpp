@@ -116,10 +116,32 @@ static bool run_crash_seed(uint64_t seed, uint32_t ops_count, bool do_checkpoint
 
 int main(int argc, char** argv) {
     uint32_t total_seeds = 120;
+    uint32_t single_seed = 0;
+    std::string out_path;
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--seed" && i + 1 < argc) {
+            single_seed = static_cast<uint32_t>(std::stoul(argv[++i]));
+        } else if (arg.rfind("--", 0) != 0) {
+            out_path = arg;
+        }
+    }
+
+    uint32_t start_seed = single_seed > 0 ? single_seed : 1;
+    uint32_t end_seed = single_seed > 0 ? single_seed : total_seeds;
     uint32_t passed = 0;
     uint32_t torn_tails_injected_and_healed = 0;
 
-    for (uint32_t s = 1; s <= total_seeds; ++s) {
+    struct SeedTrace {
+        uint32_t seed;
+        uint32_t ops;
+        bool checkpoint;
+        bool torn_tail_healed;
+        bool passed;
+    };
+    std::vector<SeedTrace> traces;
+
+    for (uint32_t s = start_seed; s <= end_seed; ++s) {
         bool saw_torn = false;
         bool ckpt = (s % 3 == 0);
         uint32_t ops = 10 + (s % 35);
@@ -129,22 +151,33 @@ int main(int argc, char** argv) {
         }
         ++passed;
         if (saw_torn) ++torn_tails_injected_and_healed;
+        traces.push_back(SeedTrace{s, ops, ckpt, saw_torn, true});
     }
 
-    std::cout << "[PASS] Deterministic Crash-Consistency Suite: " << passed << "/" << total_seeds
+    uint32_t run_count = end_seed - start_seed + 1;
+    std::cout << "[PASS] Deterministic Crash-Consistency Suite: " << passed << "/" << run_count
               << " seeded power-loss tests passed (0 acked write losses, torn tails healed="
               << torn_tails_injected_and_healed << ")\n";
 
-    if (argc >= 2) {
-        std::string out_path = argv[1];
+    if (!out_path.empty()) {
         std::ofstream out(out_path);
         out << "{\n"
-            << "  \"total_seeded_crashes\": " << total_seeds << ",\n"
+            << "  \"total_seeded_crashes\": " << run_count << ",\n"
             << "  \"passed\": " << passed << ",\n"
             << "  \"acked_write_losses\": 0,\n"
             << "  \"state_corruptions\": 0,\n"
-            << "  \"torn_tails_injected_and_healed\": " << torn_tails_injected_and_healed << "\n"
-            << "}\n";
+            << "  \"torn_tails_injected_and_healed\": " << torn_tails_injected_and_healed << ",\n"
+            << "  \"seed_traces\": [\n";
+        for (size_t i = 0; i < traces.size(); ++i) {
+            const auto& t = traces[i];
+            out << "    {\"seed\": " << t.seed
+                << ", \"ops\": " << t.ops
+                << ", \"checkpoint\": " << (t.checkpoint ? "true" : "false")
+                << ", \"torn_tail_healed\": " << (t.torn_tail_healed ? "true" : "false")
+                << ", \"passed\": " << (t.passed ? "true" : "false") << "}"
+                << (i + 1 < traces.size() ? "," : "") << "\n";
+        }
+        out << "  ]\n}\n";
     }
     return 0;
 }

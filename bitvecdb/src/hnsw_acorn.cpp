@@ -330,6 +330,9 @@ std::vector<HNSWAcornIndex::RawHit> HNSWAcornIndex::acorn_or_filtered_hnsw(
     }
 
     uint32_t ef = std::max<uint32_t>(cfg_.ef_search, top_k * 4);
+    if (filter_eval != nullptr) {
+        ef = std::max<uint32_t>(cfg_.ef_search * 3, top_k * 12);
+    }
     std::priority_queue<Pair, std::vector<Pair>, MaxCmp> candidates;
     std::priority_queue<Pair, std::vector<Pair>, MinCmp> valid_results;
     std::vector<uint8_t> visited(arena_.size(), 0);
@@ -355,7 +358,7 @@ std::vector<HNSWAcornIndex::RawHit> HNSWAcornIndex::acorn_or_filtered_hnsw(
         }
     }
 
-    const uint64_t visit_budget = std::max<uint64_t>(ef * 8ULL, 512ULL);
+    const uint64_t visit_budget = std::max<uint64_t>(ef * 16ULL, 2048ULL);
     while (!candidates.empty() && nodes_visited < visit_budget) {
         auto [c_sim, c_id] = candidates.top();
         candidates.pop();
@@ -400,6 +403,13 @@ std::vector<HNSWAcornIndex::RawHit> HNSWAcornIndex::acorn_or_filtered_hnsw(
                             if (valid_results.size() > ef) valid_results.pop();
                         }
                     }
+                }
+            } else {
+                // High-selectivity filtered HNSW: traverse through non-matching nodes to bridge graph islands
+                float s = dot_product_simd(query, arena_.get(nb), dim);
+                ++dist_ops;
+                if (valid_results.size() < ef || s > valid_results.top().first) {
+                    candidates.emplace(s, nb);
                 }
             }
         }
