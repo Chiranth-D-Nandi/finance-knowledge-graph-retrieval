@@ -3,20 +3,19 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-import torch
 from sqlalchemy import text
 
 from backend.db.session import session_scope
 from backend.kg.bitemporal_kg import BiTemporalKGStore
 from src.config import settings
 from src.processing.entity_linker import EntityLinker, LinkedEntity
+from src.retrieval.embeddings import encode_query_vector, resolve_device
 from src.retrieval.fusion import reciprocal_rank_fusion
 from src.retrieval.reranker import CrossEncoderReranker
 from src.utils.temporal import parse_timestamp_utc
@@ -76,14 +75,17 @@ class PgVectorHybridRetriever:
         self.database_url = database_url or settings.DATABASE_URL
         self.entity_linker = EntityLinker(registry=entity_registry)
         self.kg_store = kg_store or BiTemporalKGStore(database_url=self.database_url)
-        self.device = device or ("cuda" if torch.cuda.is_available() and settings.DEVICE == "cuda" else "cpu")
+        self.device = resolve_device(device)
         self.reranker = reranker or CrossEncoderReranker(model_name=settings.RERANKER_MODEL, device=self.device)
         self._embed_model: Any = None
         self.use_iterative_scan = use_iterative_scan
 
     def _get_embed_model(self):
         if self._embed_model is None:
+            import os
+
             from sentence_transformers import SentenceTransformer
+
             try:
                 self._embed_model = SentenceTransformer(
                     settings.EMBEDDING_MODEL,
@@ -95,14 +97,12 @@ class PgVectorHybridRetriever:
         return self._embed_model
 
     def encode_query(self, query: str) -> str:
-        model = self._get_embed_model()
-        formatted = f"Represent this sentence for searching relevant passages: {query}"
-        with torch.inference_mode():
-            if self.device == "cuda" and torch.cuda.is_available():
-                with torch.autocast("cuda", dtype=torch.float16):
-                    emb = model.encode(formatted, normalize_embeddings=True)
-            else:
-                emb = model.encode(formatted, normalize_embeddings=True)
+        emb, self._embed_model = encode_query_vector(
+            query=query,
+            model_name=settings.EMBEDDING_MODEL,
+            device=self.device,
+            cached_model=self._embed_model,
+        )
         return _format_pgvector_literal(emb)
 
     def dense_search_sql(

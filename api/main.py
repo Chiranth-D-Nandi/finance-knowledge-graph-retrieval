@@ -11,11 +11,12 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 import numpy as np
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.routers import entity, impact, qa, search, timeline
 from api.state import app_state
+from src.config import settings
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("financial_platform.api")
@@ -36,12 +37,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Enable CORS for Next.js frontend proxy
+_cors_origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()] or ["*"]
+_allow_creds = "*" not in _cors_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=_cors_origins,
+    allow_credentials=_allow_creds,
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -97,11 +99,14 @@ async def health_check() -> Dict[str, Any]:
 @app.get("/metrics")
 async def get_metrics() -> Dict[str, Any]:
     """Real observed performance telemetry and index memory footprint."""
-    import torch
-
     vram_peak = 0.0
-    if torch.cuda.is_available():
-        vram_peak = round(torch.cuda.max_memory_allocated() / (1024 ** 3), 3)
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            vram_peak = round(torch.cuda.max_memory_allocated() / (1024 ** 3), 3)
+    except ImportError:
+        pass
 
     latencies = list(_REQUEST_LATENCIES_MS)
     p50 = round(float(np.percentile(latencies, 50)), 2) if latencies else 0.0
@@ -142,8 +147,13 @@ async def get_benchmarks() -> Dict[str, Any]:
 
 
 @app.post("/admin/reindex")
-async def trigger_reindex(payload: Dict[str, bool]) -> Dict[str, Any]:
+async def trigger_reindex(
+    payload: Dict[str, bool],
+    x_admin_token: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
     """Admin endpoint to recompute sparse and dense indices."""
+    if settings.ADMIN_REINDEX_TOKEN and x_admin_token != settings.ADMIN_REINDEX_TOKEN:
+        raise HTTPException(status_code=403, detail="Invalid or missing X-Admin-Token.")
     if not payload.get("confirm", False):
         return {"status": "aborted", "detail": "confirm: true required"}
 

@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-import torch
 
 from backend.retrieval.base import RetrievalBackend
 from bitvecdb import BitVecEngine
 from src.config import settings
 from src.processing.entity_linker import EntityLinker, LinkedEntity
+from src.retrieval.embeddings import encode_query_vector, resolve_device
 from src.retrieval.fusion import reciprocal_rank_fusion
 from src.retrieval.reranker import CrossEncoderReranker
 from src.utils.temporal import parse_timestamp_utc
@@ -51,7 +51,7 @@ class BitVecHybridRetriever(RetrievalBackend):
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.dim = dim
         self.entity_linker = EntityLinker(registry=entity_registry)
-        self.device = device or ("cuda" if torch.cuda.is_available() and settings.DEVICE == "cuda" else "cpu")
+        self.device = resolve_device(device)
         self.reranker = reranker or CrossEncoderReranker(model_name=settings.RERANKER_MODEL, device=self.device)
         self._embed_model: Any = None
 
@@ -101,15 +101,13 @@ class BitVecHybridRetriever(RetrievalBackend):
         return self._embed_model
 
     def encode_query(self, query: str) -> np.ndarray:
-        model = self._get_embed_model()
-        formatted = f"Represent this sentence for searching relevant passages: {query}"
-        with torch.inference_mode():
-            if self.device == "cuda" and torch.cuda.is_available():
-                with torch.autocast("cuda", dtype=torch.float16):
-                    emb = model.encode(formatted, normalize_embeddings=True)
-            else:
-                emb = model.encode(formatted, normalize_embeddings=True)
-        return np.asarray(emb, dtype=np.float32)
+        emb, self._embed_model = encode_query_vector(
+            query=query,
+            model_name=settings.EMBEDDING_MODEL,
+            device=self.device,
+            cached_model=self._embed_model,
+        )
+        return emb
 
     @staticmethod
     def _build_filter(as_of_ts: int, tickers: Optional[List[str]] = None) -> Dict[str, Any]:

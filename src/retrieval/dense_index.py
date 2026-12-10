@@ -6,9 +6,9 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-import torch
 
 from src.config import settings
+from src.retrieval.embeddings import encode_query_vector, resolve_device
 
 logger = logging.getLogger("fin_nexus.dense_index")
 
@@ -25,7 +25,7 @@ class DenseIndex:
         device: Optional[str] = None,
     ):
         self.model_name = model_name or settings.EMBEDDING_MODEL
-        self.device = device or settings.DEVICE
+        self.device = resolve_device(device)
         self._model: Any = None
         self.chunks: List[Dict[str, Any]] = []
         self.embeddings: Optional[np.ndarray] = None  # shape (N, 768)
@@ -43,6 +43,8 @@ class DenseIndex:
         if not self.chunks:
             self.embeddings = np.zeros((0, 768), dtype=np.float32)
             return self.embeddings
+
+        import torch
 
         model = self._get_model()
         texts = [c["text"] for c in self.chunks]
@@ -82,18 +84,12 @@ class DenseIndex:
         if self.embeddings is None or len(self.chunks) == 0:
             return []
 
-        model = self._get_model()
-        # BGE query instruction prefix
-        formatted_query = f"Represent this sentence for searching relevant passages: {query}"
-
-        with torch.inference_mode():
-            if self.device == "cuda" and torch.cuda.is_available():
-                with torch.autocast("cuda", dtype=torch.float16):
-                    q_emb = model.encode(formatted_query, normalize_embeddings=True)
-            else:
-                q_emb = model.encode(formatted_query, normalize_embeddings=True)
-
-        q_vec = np.array(q_emb, dtype=np.float32)
+        q_vec, self._model = encode_query_vector(
+            query=query,
+            model_name=self.model_name,
+            device=self.device,
+            cached_model=self._model,
+        )
         # Cosine similarity via dot product of normalized vectors
         scores = np.dot(self.embeddings, q_vec)
 

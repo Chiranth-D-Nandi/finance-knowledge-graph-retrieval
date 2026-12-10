@@ -43,10 +43,16 @@ class Settings(BaseSettings):
     LLM_MODEL: str = Field(default="llama3.2:latest")
     OLLAMA_BASE_URL: str = Field(default="http://127.0.0.1:11434")
 
-    # Model IDs
+    # Model IDs & Lightweight Runtime Backends
     EMBEDDING_MODEL: str = "BAAI/bge-base-en-v1.5"
+    EMBEDDING_BACKEND: str = Field(default="auto", description="auto | torch | hf_api")
     RERANKER_MODEL: str = "BAAI/bge-reranker-v2-m3"
+    RERANKER_BACKEND: str = Field(default="auto", description="auto | onnx | torch | none")
     SENTIMENT_MODEL: str = "ProsusAI/finbert"
+
+    # Production API Security Controls
+    CORS_ORIGINS: str = Field(default="*", description="Comma-separated allowed CORS origins")
+    ADMIN_REINDEX_TOKEN: Optional[str] = Field(default=None, description="Required X-Admin-Token for /admin/reindex when set")
 
     # Reproducibility & Devices
     SEED: int = 42
