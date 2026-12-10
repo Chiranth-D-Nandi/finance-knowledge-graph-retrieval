@@ -78,7 +78,7 @@ export default function ImpactChart({ initialEventId = "filing:JPM:10-K:2024-02-
           {[
             { id: "filing:JPM:10-K:2024-02-16", label: "JPM 10-K (Feb 2024)" },
             { id: "filing:AAPL:10-K:2023-11-03", label: "AAPL 10-K (Nov 2023)" },
-            { id: "filing:NVDA:10-K:2024-02-21", label: "NVDA 10-K (Feb 2024)" },
+            { id: "filing:BAC:10-K:2024-02-20", label: "BAC 10-K (Feb 2024)" },
           ].map((item) => (
             <button
               key={item.id}

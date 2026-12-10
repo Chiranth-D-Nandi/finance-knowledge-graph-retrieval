@@ -50,14 +50,21 @@ def _run_compare(
 
     pg_res = None
     bv_res = None
-    if app_state.pg_retriever is not None or app_state.chunks:
-        pg_res = app_state.retrieval_engine.search(
-            query=q, entity=entity, before=before, limit=limit, explain=explain, backend="pgvector"
-        )
+    try:
+        if app_state.pg_retriever is not None or app_state.chunks:
+            pg_res = app_state.retrieval_engine.search(
+                query=q, entity=entity, before=before, limit=limit, explain=explain, backend="pgvector"
+            )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"pgvector compare failed: {exc}") from exc
+
     if app_state.bitvec_retriever is not None:
-        bv_res = app_state.retrieval_engine.search(
-            query=q, entity=entity, before=before, limit=limit, explain=explain, backend="bitvecdb"
-        )
+        try:
+            bv_res = app_state.retrieval_engine.search(
+                query=q, entity=entity, before=before, limit=limit, explain=explain, backend="bitvecdb"
+            )
+        except Exception:
+            bv_res = None
 
     pg_ids = [r["chunk_id"] for r in (pg_res or {}).get("results", [])]
     bv_ids = [r["chunk_id"] for r in (bv_res or {}).get("results", [])]

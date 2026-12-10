@@ -63,7 +63,7 @@ export default function Header({
         </div>
 
         <a
-          href="http://localhost:8000/docs"
+          href="https://finance-kg-api.onrender.com/docs"
           target="_blank"
           rel="noreferrer"
           className="self-start sm:self-auto text-xs font-mono text-ink-muted hover:text-emeraldDesk transition-colors border border-hairline rounded-md px-3 py-1.5 bg-stone"
