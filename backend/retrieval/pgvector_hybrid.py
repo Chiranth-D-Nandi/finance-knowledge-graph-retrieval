@@ -268,12 +268,17 @@ class PgVectorHybridRetriever:
             bm25_cands = self.bm25_search_sql(query_clean, as_of_dt, entity_filter=target_entity, top_k=100)
 
         if mode in ("dense", "hybrid_rrf", "hybrid_kg_rerank"):
-            q_vec_lit = self.encode_query(query_clean)
-            dense_cands = self.dense_search_sql(q_vec_lit, as_of_dt, entity_filter=target_entity, top_k=100)
-            if mode == "hybrid_kg_rerank" and target_entity:
-                kg_cands, kg_related = self.kg_expansion_search_sql(
-                    q_vec_lit, target_entity=target_entity, as_of_dt=as_of_dt, top_k=30
-                )
+            try:
+                q_vec_lit = self.encode_query(query_clean)
+                dense_cands = self.dense_search_sql(q_vec_lit, as_of_dt, entity_filter=target_entity, top_k=100)
+                if mode == "hybrid_kg_rerank" and target_entity:
+                    kg_cands, kg_related = self.kg_expansion_search_sql(
+                        q_vec_lit, target_entity=target_entity, as_of_dt=as_of_dt, top_k=30
+                    )
+            except Exception as exc:
+                if mode == "dense":
+                    raise
+                logger.warning("Dense query embedding unavailable (%s); continuing with lexical tsvector + reranker", exc)
 
         if mode == "bm25":
             fused = [dict(c, rrf_score=round(s, 6), component_ranks={"bm25": i + 1}) for i, (c, s) in enumerate(bm25_cands[:limit])]
