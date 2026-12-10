@@ -79,7 +79,8 @@ QA_SYSTEM_PROMPT = (
     "Answer ONLY using facts stated in the provided SEC filing evidence blocks (the `period` and `filing_date` headers identify the reporting period). "
     "Every factual claim MUST carry an inline citation formatted strictly as [filing_id:chunk_id]. "
     "When any evidence block contains relevant disclosures, figures, or context addressing the question, synthesize a direct grounded answer, set no_evidence=false, and include citations. "
-    f'Only if the retrieved evidence is completely unrelated to the question, set no_evidence=true, confidence=0.0, citations=[], and answer_text="{ABSTENTION_TEXT}".'
+    f'Only if the retrieved evidence is completely unrelated to the question, set no_evidence=true, confidence=0.0, citations=[], and answer_text="{ABSTENTION_TEXT}". '
+    "Respond ONLY with a valid JSON object matching the GroundedLLMOutput schema (keys: answer_text, citations, confidence, no_evidence)."
 )
 
 
