@@ -1,17 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 interface SearchBarProps {
   onSearch: (params: { q: string; entity?: string; before?: string; strictPIT: boolean }) => void;
   isLoading: boolean;
+  selectedTicker?: string;
 }
 
-export default function SearchBar({ onSearch, isLoading }: SearchBarProps) {
+export default function SearchBar({ onSearch, isLoading, selectedTicker }: SearchBarProps) {
   const [query, setQuery] = useState("What did JPMorgan report regarding allowance for credit losses in 2023?");
-  const [entity, setEntity] = useState("JPM");
+  const [entity, setEntity] = useState(selectedTicker || "JPM");
   const [beforeDate, setBeforeDate] = useState("2025-12-31");
   const [strictPIT, setStrictPIT] = useState(true);
+
+  useEffect(() => {
+    if (selectedTicker) {
+      setEntity(selectedTicker);
+    }
+  }, [selectedTicker]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

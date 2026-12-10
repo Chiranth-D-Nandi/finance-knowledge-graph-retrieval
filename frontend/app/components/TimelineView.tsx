@@ -18,6 +18,10 @@ interface TimelineViewProps {
 
 export default function TimelineView({ initialTicker = "JPM", onSelectEventForImpact }: TimelineViewProps) {
   const [ticker, setTicker] = useState(initialTicker);
+
+  useEffect(() => {
+    setTicker(initialTicker);
+  }, [initialTicker]);
   const [events, setEvents] = useState<TimelineEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [timelineError, setTimelineError] = useState<string | null>(null);

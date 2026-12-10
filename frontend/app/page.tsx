@@ -226,7 +226,7 @@ export default function Home() {
                 </div>
               )}
 
-              <SearchBar onSearch={handleSearch} isLoading={isSearching} />
+              <SearchBar onSearch={handleSearch} isLoading={isSearching} selectedTicker={selectedTicker} />
 
               {searchError && (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">
@@ -243,7 +243,7 @@ export default function Home() {
             </div>
           )}
 
-          {activeTab === "qa" && <QAPanel />}
+          {activeTab === "qa" && <QAPanel selectedTicker={selectedTicker} />}
 
           {activeTab === "timeline" && (
             <TimelineView

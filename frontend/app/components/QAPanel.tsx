@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 interface Citation {
   source_id: number;
@@ -18,10 +18,20 @@ interface QAResult {
   retrievals?: any[];
 }
 
-export default function QAPanel() {
+interface QAPanelProps {
+  selectedTicker?: string;
+}
+
+export default function QAPanel({ selectedTicker }: QAPanelProps) {
   const [question, setQuestion] = useState("What did JPMorgan report regarding allowance for credit losses in 2023?");
-  const [entity, setEntity] = useState("JPM");
+  const [entity, setEntity] = useState(selectedTicker || "JPM");
   const [beforeDate, setBeforeDate] = useState("2025-12-31");
+
+  useEffect(() => {
+    if (selectedTicker) {
+      setEntity(selectedTicker);
+    }
+  }, [selectedTicker]);
   const [isLoading, setIsLoading] = useState(false);
   const [qaData, setQaData] = useState<QAResult | null>(null);
   const [qaError, setQaError] = useState<string | null>(null);
@@ -109,6 +119,10 @@ export default function QAPanel() {
               {isLoading ? "Running..." : "Synthesize"}
             </button>
           </div>
+        </div>
+        <div className="pt-3 border-t border-hairline/70 text-[11px] font-mono text-ink-muted">
+          Tip: Check exact available filing dates for each company in the{" "}
+          <strong className="text-ink-secondary">Temporal Graph</strong> tab before querying.
         </div>
       </form>
 

@@ -98,7 +98,7 @@ def chunk_document(
     doc_id = f"{doc_prov.cik}_{doc_prov.form.replace('/', '-')}_{doc_prov.filing_date}"
 
     for i in range(0, len(words), step):
-        if len(chunks) >= max_chunks:
+        if max_chunks and max_chunks > 0 and len(chunks) >= max_chunks:
             break
         chunk_words = words[i : i + word_chunk_size]
         if len(chunk_words) < 25 and chunks:
