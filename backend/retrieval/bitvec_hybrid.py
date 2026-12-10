@@ -190,31 +190,36 @@ class BitVecHybridRetriever(RetrievalBackend):
             bm25_cands = [(self._hydrate_doc(h), float(h["score"])) for h in raw_bm]
 
         if mode in ("dense", "hybrid_rrf", "hybrid_kg_rerank"):
-            q_vec = query_vector if query_vector is not None else self.encode_query(query_clean)
-            raw_dense, cpp_stats = self.engine.search_dense(q_vec, flt, 100, "auto")
-            dense_cands = [(self._hydrate_doc(h), float(h["score"])) for h in raw_dense]
+            try:
+                q_vec = query_vector if query_vector is not None else self.encode_query(query_clean)
+                raw_dense, cpp_stats = self.engine.search_dense(q_vec, flt, 100, "auto")
+                dense_cands = [(self._hydrate_doc(h), float(h["score"])) for h in raw_dense]
 
-            if mode == "hybrid_kg_rerank" and target_entity:
-                neighbors = self.engine.traverse_graph(f"company:{target_entity}", as_of_ts, 2, 15)
-                peer_tickers: List[str] = []
-                for nb in neighbors:
-                    nid = str(nb["node_id"])
-                    ticker_val = nid.split(":", 1)[1] if nid.startswith("company:") else None
-                    kg_related.append({
-                        "node_id": nid,
-                        "node_type": "Company" if nid.startswith("company:") else "RiskTheme",
-                        "ticker": ticker_val,
-                        "name": nid,
-                        "relation": nb["edge_type"],
-                        "hop_distance": int(nb["hop"]),
-                    })
-                    if ticker_val and ticker_val != target_entity:
-                        peer_tickers.append(ticker_val)
+                if mode == "hybrid_kg_rerank" and target_entity:
+                    neighbors = self.engine.traverse_graph(f"company:{target_entity}", as_of_ts, 2, 15)
+                    peer_tickers: List[str] = []
+                    for nb in neighbors:
+                        nid = str(nb["node_id"])
+                        ticker_val = nid.split(":", 1)[1] if nid.startswith("company:") else None
+                        kg_related.append({
+                            "node_id": nid,
+                            "node_type": "Company" if nid.startswith("company:") else "RiskTheme",
+                            "ticker": ticker_val,
+                            "name": nid,
+                            "relation": nb["edge_type"],
+                            "hop_distance": int(nb["hop"]),
+                        })
+                        if ticker_val and ticker_val != target_entity:
+                            peer_tickers.append(ticker_val)
 
-                if peer_tickers:
-                    peer_flt = self._build_filter(as_of_ts, tickers=sorted(set(peer_tickers)))
-                    raw_kg, _ = self.engine.search_dense(q_vec, peer_flt, 30, "auto")
-                    kg_cands = [(self._hydrate_doc(h), float(h["score"])) for h in raw_kg]
+                    if peer_tickers:
+                        peer_flt = self._build_filter(as_of_ts, tickers=sorted(set(peer_tickers)))
+                        raw_kg, _ = self.engine.search_dense(q_vec, peer_flt, 30, "auto")
+                        kg_cands = [(self._hydrate_doc(h), float(h["score"])) for h in raw_kg]
+            except Exception as exc:
+                if mode == "dense":
+                    raise
+                logger.warning("BitVecDB dense query embedding unavailable (%s); continuing with C++ BM25 + reranker", exc)
 
         if mode == "bm25":
             fused = [dict(c, rrf_score=round(s, 6), component_ranks={"bm25": i + 1}) for i, (c, s) in enumerate(bm25_cands[:limit])]

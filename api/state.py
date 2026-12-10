@@ -98,6 +98,25 @@ class AppState:
                     entity_registry=self.entity_registry,
                     kg_store=self.kg_store,
                 )
+                if self.bitvec_retriever is None and 0 < self.db_chunk_count <= 5000:
+                    try:
+                        from backend.retrieval.bitvec_hybrid import BitVecHybridRetriever
+                        from backend.retrieval.bitvec_sync import sync_from_postgres
+
+                        sync_stats = sync_from_postgres(
+                            database_url=settings.DATABASE_URL,
+                            data_dir=settings.BITVECDB_DATA_DIR,
+                            batch_size=1000,
+                        )
+                        self.bitvec_retriever = BitVecHybridRetriever(
+                            data_dir=settings.BITVECDB_DATA_DIR,
+                            entity_registry=self.entity_registry,
+                            auto_recover=True,
+                        )
+                        logger.info("Auto-synced PostgreSQL -> BitVecDB (%s).", sync_stats)
+                    except Exception as exc:
+                        logger.warning("BitVecDB startup sync skipped: %s", exc)
+                        self.bitvec_retriever = None
                 self.retrieval_engine = RetrievalEngine(
                     chunks=[],
                     entity_registry=self.entity_registry,
