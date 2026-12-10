@@ -149,14 +149,15 @@ class PgVectorHybridRetriever:
         entity_filter: Optional[str] = None,
         top_k: int = 100,
     ) -> List[Tuple[Dict[str, Any], float]]:
-        """Execute SQL tsvector GIN full-text search with OR-keyword fallback, strictly enforcing PIT."""
-        tokens = [t for t in re.findall(r"[a-zA-Z0-9]{2,}", query.lower()) if t not in {"what", "when", "where", "which", "does", "did", "was", "were", "the", "and", "for", "with", "from", "that", "this", "into", "about"}]
+        """Execute SQL tsvector GIN full-text search with exact-AND boost + OR fallback, strictly enforcing PIT."""
+        tokens = [t for t in re.findall(r"[a-zA-Z0-9]{2,}", query.lower()) if t not in {"what", "when", "where", "which", "does", "did", "was", "were", "the", "and", "for", "with", "from", "that", "this", "into", "about", "total", "how", "much", "attributed", "versus", "fiscal"}]
         if not tokens:
             return []
         or_tsquery = " | ".join(tokens[:16])
+        and_tsquery = " & ".join(tokens[:8])
 
         where_clauses = ["text_tsv @@ to_tsquery('english', :tsq)", "acceptance_datetime <= :as_of_ts"]
-        params: Dict[str, Any] = {"tsq": or_tsquery, "as_of_ts": as_of_dt, "top_k": top_k}
+        params: Dict[str, Any] = {"tsq": or_tsquery, "and_tsq": and_tsquery, "as_of_ts": as_of_dt, "top_k": top_k}
         if entity_filter:
             where_clauses.append("ticker = :ticker")
             params["ticker"] = entity_filter.upper()
@@ -168,7 +169,10 @@ class PgVectorHybridRetriever:
                 chunk_id, filing_id, cik, ticker, form_type, filing_date,
                 period_of_report, acceptance_datetime, section, text,
                 source_url, sha256, entities, sentiment,
-                ts_rank_cd(text_tsv, to_tsquery('english', :tsq), 32) AS score
+                (
+                    ts_rank_cd(text_tsv, to_tsquery('english', :tsq), 32)
+                    + 3.0 * ts_rank_cd(text_tsv, to_tsquery('english', :and_tsq), 32)
+                ) AS score
             FROM filing_chunks
             WHERE {where_sql}
             ORDER BY score DESC
