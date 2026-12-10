@@ -112,6 +112,7 @@ def sync_from_postgres(
     database_url: Optional[str] = None,
     data_dir: Optional[Path | str] = None,
     batch_size: int = 2000,
+    run_checkpoint: bool = True,
 ) -> Dict[str, Any]:
     """Stream all embedded chunks + bi-temporal KG edges from PostgreSQL into BitVecDB."""
     retriever = BitVecHybridRetriever(data_dir=data_dir, auto_recover=False)
@@ -179,7 +180,8 @@ def sync_from_postgres(
         offset += len(rows)
         logger.info("Synced %d / %d chunks to BitVecDB...", synced, total_pg)
 
-    retriever.engine.checkpoint()
+    if run_checkpoint:
+        retriever.engine.checkpoint()
     st = retriever.engine.stats()
     return {
         "pg_chunks": total_pg,

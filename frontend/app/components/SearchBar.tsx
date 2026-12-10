@@ -10,7 +10,7 @@ interface SearchBarProps {
 export default function SearchBar({ onSearch, isLoading }: SearchBarProps) {
   const [query, setQuery] = useState("What did JPMorgan report regarding allowance for credit losses in 2023?");
   const [entity, setEntity] = useState("JPM");
-  const [beforeDate, setBeforeDate] = useState("2024-03-01");
+  const [beforeDate, setBeforeDate] = useState("2025-12-31");
   const [strictPIT, setStrictPIT] = useState(true);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -98,7 +98,7 @@ export default function SearchBar({ onSearch, isLoading }: SearchBarProps) {
             onClick={() => {
               setQuery("Apple supplier concentration and single-source dependency disclosures in Asia");
               setEntity("AAPL");
-              setBeforeDate("2023-12-01");
+              setBeforeDate("2025-12-01");
             }}
             className="px-2.5 py-1 rounded-md bg-stone hover:bg-canvas text-ink-secondary hover:text-ink border border-hairline transition-colors"
           >

@@ -21,7 +21,7 @@ interface QAResult {
 export default function QAPanel() {
   const [question, setQuestion] = useState("What did JPMorgan report regarding allowance for credit losses in 2023?");
   const [entity, setEntity] = useState("JPM");
-  const [beforeDate, setBeforeDate] = useState("2024-03-01");
+  const [beforeDate, setBeforeDate] = useState("2025-12-31");
   const [isLoading, setIsLoading] = useState(false);
   const [qaData, setQaData] = useState<QAResult | null>(null);
   const [qaError, setQaError] = useState<string | null>(null);

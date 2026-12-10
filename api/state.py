@@ -117,6 +117,7 @@ class AppState:
                                 database_url=settings.DATABASE_URL,
                                 data_dir=settings.BITVECDB_DATA_DIR,
                                 batch_size=1000,
+                                run_checkpoint=False,
                             )
                             bv = BitVecHybridRetriever(
                                 data_dir=settings.BITVECDB_DATA_DIR,

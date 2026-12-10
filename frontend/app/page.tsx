@@ -213,7 +213,12 @@ export default function Home() {
                     pgvector <strong>{compareTelemetry.pg_ms ?? "N/A"} ms</strong>
                   </span>
                   <span>
-                    bitvecdb <strong className="text-emeraldDesk">{compareTelemetry.bv_ms ?? "N/A"} ms</strong>
+                    bitvecdb{" "}
+                    <strong className="text-emeraldDesk">
+                      {compareTelemetry.bv_ms !== null && compareTelemetry.bv_ms !== undefined
+                        ? `${compareTelemetry.bv_ms} ms`
+                        : "warming up..."}
+                    </strong>
                   </span>
                   <span>
                     Overlap <strong>{compareTelemetry.overlap_top_k}</strong> (Jaccard {compareTelemetry.jaccard})

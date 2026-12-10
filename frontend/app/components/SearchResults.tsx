@@ -33,10 +33,17 @@ export default function SearchResults({ results, query, entityLinked, latencyMs 
 
   if (!results || results.length === 0) {
     return (
-      <div className="rounded-lg border border-hairline bg-surface shadow-card p-10 text-center">
+      <div className="rounded-lg border border-hairline bg-surface shadow-card p-10 text-center space-y-1.5">
         <p className="text-sm text-ink-secondary">
-          Run a query above to retrieve point-in-time SEC filing chunks.
+          {query
+            ? "No filing chunks matched this query, ticker, and As-Of Date."
+            : "Run a query above to retrieve point-in-time SEC filing chunks."}
         </p>
+        {query && (
+          <p className="text-xs font-mono text-ink-muted">
+            Tip: Try a later As-Of Date (e.g. 2025-12-31) or clear the Ticker filter to search all ingested companies.
+          </p>
+        )}
       </div>
     );
   }
