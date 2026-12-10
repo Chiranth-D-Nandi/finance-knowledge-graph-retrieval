@@ -21,7 +21,7 @@ const fontMono = JetBrains_Mono({
 });
 
 export const metadata = {
-  title: "Financial Knowledge Graph & Temporal Retrieval Platform",
+  title: "Financial Knowledge Graph & Temporal Retrieval",
   description: "Entity-Resolved Temporal Knowledge Graph, Grounded Retrieval & Market Impact Analytics",
 };
 
