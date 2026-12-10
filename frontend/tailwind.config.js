@@ -6,16 +6,33 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        serif: ["var(--font-serif)", "Georgia", "serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
+      },
       colors: {
-        fintech: {
-          dark: "#0a1628",
-          card: "#0f2038",
-          border: "#1e3452",
-          accent: "#00d4aa",
-          accentHover: "#00b894",
-          muted: "#8fa3bf",
-          gold: "#f59e0b",
+        canvas: "#F6F6F4",
+        surface: "#FFFFFF",
+        stone: "#FBFBF9",
+        ink: {
+          DEFAULT: "#0D1117",
+          secondary: "#4B5563",
+          muted: "#6B7280",
         },
+        hairline: {
+          DEFAULT: "#E5E7EB",
+          strong: "#D1D5DB",
+        },
+        emeraldDesk: {
+          DEFAULT: "#0F766E",
+          hover: "#115E59",
+          tint: "#F0FDFA",
+        },
+      },
+      boxShadow: {
+        card: "0 1px 2px rgba(13, 17, 23, 0.04)",
+        elevated: "0 12px 32px -8px rgba(13, 17, 23, 0.12)",
       },
     },
   },

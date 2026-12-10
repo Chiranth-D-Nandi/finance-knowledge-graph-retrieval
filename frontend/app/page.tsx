@@ -94,126 +94,141 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] flex flex-col font-sans selection:bg-[#0f766e] selection:text-white">
-      {/* Master Institutional Masthead */}
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emeraldDesk selection:text-white">
       <Header activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      {/* Asymmetric Content Layout */}
-      <div className="flex-1 w-full max-w-[1720px] mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Editorial Rail: Regulatory Telemetry & Universe Inspector */}
-        <aside className="lg:col-span-3 space-y-5 lg:sticky lg:top-36">
-          {/* Active Partition Card */}
-          <div className="border border-[#e2e8f0] bg-[#ffffff] p-4 text-xs font-mono">
-            <div className="border-b border-[#f1f5f9] pb-2 mb-3 flex items-center justify-between text-[#64748b]">
-              <span className="font-bold text-[#0f172a] uppercase tracking-wider">DESK STATUS</span>
-              <span className="text-[#0f766e] font-bold">LIVE</span>
+      <div className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* Left Rail: Entity Mastering Ledger + Compact Architecture Spec */}
+        <aside className="lg:col-span-3 space-y-4 lg:sticky lg:top-32">
+          <div className="rounded-lg border border-hairline bg-surface shadow-card overflow-hidden">
+            <div className="border-b border-hairline px-4 py-2.5 bg-stone flex items-center justify-between text-[11px] font-mono">
+              <span className="font-semibold text-ink uppercase tracking-wider">Entities</span>
+              <span className="text-ink-muted">SEC CIK</span>
             </div>
-            <div className="space-y-2 text-[#475569]">
-              <div className="flex justify-between border-b border-[#f1f5f9] pb-1">
-                <span>INDEXED UNIVERSE:</span>
-                <strong className="text-[#0f172a]">50 LARGE-CAP US</strong>
-              </div>
-              <div className="flex justify-between border-b border-[#f1f5f9] pb-1">
-                <span>SEC RATE LIMITER:</span>
-                <strong className="text-[#0f172a]">8.0 REQ/S CAPPED</strong>
-              </div>
-              <div className="flex justify-between border-b border-[#f1f5f9] pb-1">
-                <span>PIT ENFORCEMENT:</span>
-                <strong className="text-[#0f766e]">CANDIDATE-LEVEL</strong>
-              </div>
-              <div className="flex justify-between border-b border-[#f1f5f9] pb-1">
-                <span>EMBEDDING MODEL:</span>
-                <strong className="text-[#0f172a]">BGE-BASE-EN-V1.5</strong>
-              </div>
-              <div className="flex justify-between">
-                <span>CROSS-ENCODER:</span>
-                <strong className="text-[#0f172a]">BGE-RERANKER-V2-M3</strong>
-              </div>
+            <div className="divide-y divide-hairline/70">
+              {universe.map((u) => {
+                const isSelected = selectedTicker === u.ticker;
+                return (
+                  <button
+                    key={u.ticker}
+                    type="button"
+                    onClick={() => setSelectedTicker(u.ticker)}
+                    className={`w-full text-left px-4 py-2.5 transition-colors ${
+                      isSelected ? "bg-emeraldDesk-tint/80" : "hover:bg-stone"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between font-mono">
+                      <span className={`font-bold text-xs ${isSelected ? "text-emeraldDesk" : "text-ink"}`}>
+                        {u.ticker}
+                      </span>
+                      <span className="text-[10px] text-ink-muted tabular-nums">{u.cik}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <span className="text-xs text-ink-secondary truncate">{u.name}</span>
+                      <span className="text-[10px] font-mono text-ink-muted shrink-0">{u.sector}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Quick-Jump Ticker Mastering Ledger */}
-          <div className="border border-[#e2e8f0] bg-[#ffffff] text-xs font-mono">
-            <div className="border-b border-[#e2e8f0] px-4 py-2.5 bg-[#f8fafc] text-[#64748b] flex items-center justify-between">
-              <span className="font-bold text-[#0f172a] uppercase">ENTITY MASTERING LEDGER</span>
-              <span>S&amp;P FOCUS</span>
-            </div>
-            <div className="divide-y divide-[#f1f5f9]">
-              {universe.map((u) => (
-                <div
-                  key={u.ticker}
-                  onClick={() => {
-                    setSelectedTicker(u.ticker);
-                  }}
-                  className={`p-3 cursor-pointer transition-colors ${
-                    selectedTicker === u.ticker ? "bg-[#f0fdfa]" : "hover:bg-[#f8fafc]"
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[#0f172a] font-bold">{u.ticker}</span>
-                    <span className="text-[10px] text-[#64748b]">CIK {u.cik}</span>
-                  </div>
-                  <div className="text-[11px] text-[#334155] truncate mt-0.5">{u.name}</div>
-                  <div className="text-[10px] text-[#64748b] mt-0.5">{u.sector}</div>
+          <div className="rounded-lg border border-hairline bg-surface shadow-card p-4 space-y-3 text-[11px] tabular-nums">
+            <div className="font-mono text-ink font-semibold uppercase tracking-wider">Pipeline Spec</div>
+            <div className="space-y-2.5 text-ink-secondary">
+              <div className="border-b border-hairline/60 pb-2">
+                <div className="flex justify-between gap-2 font-mono">
+                  <span className="text-ink-muted">Embeddings</span>
+                  <span className="text-ink text-right">BAAI/bge-base-en-v1.5 (768d)</span>
                 </div>
-              ))}
+                <div className="text-[10px] text-ink-muted mt-0.5">
+                  Semantic vector search across SEC filing text
+                </div>
+              </div>
+              <div className="border-b border-hairline/60 pb-2">
+                <div className="flex justify-between gap-2 font-mono">
+                  <span className="text-ink-muted">Hybrid Fusion</span>
+                  <span className="text-ink text-right">BM25 + Vector + KG (RRF k=60)</span>
+                </div>
+                <div className="text-[10px] text-ink-muted mt-0.5">
+                  Merges exact keywords, semantic vectors &amp; entity graph
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between gap-2 font-mono">
+                  <span className="text-ink-muted">Point-in-Time Guard</span>
+                  <span className="text-emeraldDesk font-semibold text-right">acceptance_dt ≤ as_of</span>
+                </div>
+                <div className="text-[10px] text-ink-muted mt-0.5">
+                  Blocks filings published after the As-Of Date to prevent future-data leakage
+                </div>
+              </div>
             </div>
-          </div>
-
-          {/* Point-in-Time Assurance Note */}
-          <div className="border border-[#e2e8f0] bg-[#ffffff] p-4 text-[11px] font-mono text-[#64748b] space-y-1">
-            <div className="text-[#0f172a] font-bold uppercase tracking-wider">
-              TEMPORAL SOUNDNESS RULE
-            </div>
-            <p className="leading-relaxed font-sans text-xs text-[#475569]">
-              Any document published after the specified cutoff timestamp is physically excluded prior to vector similarity calculation. Zero future token leakage is guaranteed across all retrieval pathways.
-            </p>
           </div>
         </aside>
 
-        {/* Right Main Editorial Workspace */}
-        <main className="lg:col-span-9 w-full">
+        {/* Main Workspace */}
+        <main className="lg:col-span-9 w-full min-w-0">
           {activeTab === "search" && (
-            <div className="space-y-6">
-              <div className="border border-[#e2e8f0] bg-[#ffffff] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-                <div className="flex items-center gap-2">
-                  <span className="text-[#64748b] uppercase">RETRIEVAL BACKEND:</span>
+            <div className="space-y-5">
+              <div className="rounded-lg border border-hairline bg-surface shadow-card px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-ink-muted uppercase tracking-wider text-[11px] mr-1.5">
+                    Backend
+                  </span>
                   {(["pgvector", "bitvecdb", "compare"] as const).map((b) => (
                     <button
                       key={b}
                       type="button"
                       onClick={() => setRetrievalBackend(b)}
-                      className={`px-2.5 py-1 uppercase font-bold transition-colors ${
+                      className={`px-3 py-1 rounded-md text-[11px] uppercase font-semibold transition-all ${
                         retrievalBackend === b
-                          ? "bg-[#0f766e] text-white"
-                          : "bg-[#f1f5f9] text-[#334155] border border-[#e2e8f0] hover:text-[#0f172a]"
+                          ? "bg-emeraldDesk text-white shadow-sm"
+                          : "bg-stone text-ink-secondary border border-hairline hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
-                      {b === "compare" ? "SIDE-BY-SIDE COMPARE" : b}
+                      {b === "compare" ? "Compare" : b}
                     </button>
                   ))}
                 </div>
                 {engineTelemetry && (
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#0f766e]">
-                    <span>ROUTER: <strong>{engineTelemetry.strategy_used}</strong></span>
-                    <span>SELECTIVITY: <strong>{(Number(engineTelemetry.selectivity || 0) * 100).toFixed(2)}%</strong></span>
-                    <span>C++ TIME: <strong>{(Number(engineTelemetry.latency_us || 0) / 1000).toFixed(2)} ms</strong></span>
+                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-emeraldDesk tabular-nums">
+                    <span>
+                      ROUTER <strong>{engineTelemetry.strategy_used}</strong>
+                    </span>
+                    <span>
+                      SELECTIVITY{" "}
+                      <strong>{(Number(engineTelemetry.selectivity || 0) * 100).toFixed(2)}%</strong>
+                    </span>
+                    <span>
+                      C++ <strong>{(Number(engineTelemetry.latency_us || 0) / 1000).toFixed(2)} ms</strong>
+                    </span>
                   </div>
                 )}
               </div>
+
               {compareTelemetry && (
-                <div className="border border-[#cbd5e1] bg-[#f8fafc] px-4 py-2.5 text-xs font-mono text-[#0f172a] flex flex-wrap gap-6">
-                  <span>PGVECTOR LATENCY: <strong>{compareTelemetry.pg_ms ?? "N/A"} ms</strong></span>
-                  <span>BITVECDB LATENCY: <strong className="text-[#0f766e]">{compareTelemetry.bv_ms ?? "N/A"} ms</strong></span>
-                  <span>TOP-K OVERLAP: <strong>{compareTelemetry.overlap_top_k}</strong> (Jaccard {compareTelemetry.jaccard})</span>
+                <div className="rounded-lg border border-emeraldDesk/30 bg-emeraldDesk-tint/60 px-5 py-2.5 text-xs font-mono text-ink flex flex-wrap gap-6 tabular-nums">
+                  <span>
+                    pgvector <strong>{compareTelemetry.pg_ms ?? "N/A"} ms</strong>
+                  </span>
+                  <span>
+                    bitvecdb <strong className="text-emeraldDesk">{compareTelemetry.bv_ms ?? "N/A"} ms</strong>
+                  </span>
+                  <span>
+                    Overlap <strong>{compareTelemetry.overlap_top_k}</strong> (Jaccard {compareTelemetry.jaccard})
+                  </span>
                 </div>
               )}
+
               <SearchBar onSearch={handleSearch} isLoading={isSearching} />
+
               {searchError && (
-                <div className="border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">
-                  BACKEND SEARCH ERROR: {searchError}
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">
+                  {searchError}
                 </div>
               )}
+
               <SearchResults
                 results={searchResults}
                 query={searchQuery}
@@ -238,20 +253,12 @@ export default function Home() {
         </main>
       </div>
 
-      {/* Flat Institutional Footer */}
-      <footer className="border-t border-[#e2e8f0] bg-[#ffffff] py-4 px-6 text-xs font-mono text-[#64748b] mt-auto">
-        <div className="max-w-[1720px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-          <div>
-            <strong className="text-[#0f172a] uppercase">Financial Knowledge Graph &amp; Temporal Retrieval Platform</strong>
-            <span className="text-[#cbd5e1] mx-2">|</span>
-            <span>Institutional Quantitative Research Portfolio</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 text-[#64748b]">
-            <span>DATA SOURCES: SEC EDGAR (PUBLIC DOMAIN)</span>
-            <span>YAHOO FINANCE (DERIVED RESEARCH)</span>
-            <span>FRED (PUBLIC DOMAIN)</span>
-            <span>PERMID (OPEN SOURCE WIKIDATA MAPPING)</span>
-          </div>
+      <footer className="border-t border-hairline bg-surface py-4 px-4 sm:px-8 text-[11px] font-mono text-ink-muted mt-auto">
+        <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+          <span className="text-ink-secondary font-semibold">
+            Financial Knowledge Graph &amp; Temporal Retrieval
+          </span>
+          <span>SEC EDGAR · Yahoo Finance · FRED · Wikidata</span>
         </div>
       </footer>
     </div>

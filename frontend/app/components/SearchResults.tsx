@@ -33,15 +33,9 @@ export default function SearchResults({ results, query, entityLinked, latencyMs 
 
   if (!results || results.length === 0) {
     return (
-      <div className="border border-[#e2e8f0] bg-[#ffffff] p-10 text-center">
-        <div className="text-xs font-mono uppercase tracking-widest text-[#64748b] mb-1">
-          RETRIEVAL PARTITION EMPTY
-        </div>
-        <p className="text-sm font-sans text-[#0f172a]">
-          Zero disclosure segments satisfy the joint BM25 + dense vector threshold under the configured point-in-time boundary.
-        </p>
-        <p className="text-xs font-mono text-[#64748b] mt-2">
-          Adjust temporal cutoff t_as_of or relax entity symbology constraint.
+      <div className="rounded-lg border border-hairline bg-surface shadow-card p-10 text-center">
+        <p className="text-sm text-ink-secondary">
+          Run a query above to retrieve point-in-time SEC filing chunks.
         </p>
       </div>
     );
@@ -49,27 +43,28 @@ export default function SearchResults({ results, query, entityLinked, latencyMs 
 
   return (
     <div className="space-y-4">
-      {/* Search Ledger Status Bar */}
-      <div className="border border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 flex flex-wrap items-center justify-between text-[11px] font-mono text-[#64748b]">
-        <div className="flex items-center gap-3">
+      <div className="rounded-lg border border-hairline bg-stone px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-ink-muted tabular-nums">
+        <div className="flex flex-wrap items-center gap-3">
           <span>
-            RETRIEVED: <strong className="text-[#0f172a]">{results.length} EVIDENCE CHUNKS</strong>
+            <strong className="text-ink">{results.length}</strong> chunks
           </span>
-          <span className="text-[#cbd5e1]">/</span>
           {entityLinked && (
-            <span>
-              RESOLVED ISSUER: <strong className="text-[#0f766e]">{entityLinked.ticker}</strong> ({entityLinked.name || "Canonical SEC CIK"})
-            </span>
+            <>
+              <span className="text-hairline-strong">·</span>
+              <span>
+                Entity <strong className="text-emeraldDesk">{entityLinked.ticker}</strong> (
+                {entityLinked.name || "SEC CIK"})
+              </span>
+            </>
           )}
         </div>
         {latencyMs !== undefined && (
-          <div className="text-[#64748b]">
-            END-TO-END RETRIEVAL LATENCY: <strong className="text-[#0f172a]">{latencyMs} MS</strong>
-          </div>
+          <span>
+            <strong className="text-ink">{latencyMs} ms</strong>
+          </span>
         )}
       </div>
 
-      {/* Asymmetric Results Stream */}
       <div className="space-y-3">
         {results.map((chunk) => {
           const sent = chunk.sentiment;
@@ -77,137 +72,115 @@ export default function SearchResults({ results, query, entityLinked, latencyMs 
           const isPos = sent?.label === "positive";
 
           return (
-            <div
+            <article
               key={chunk.chunk_id}
               onClick={() => setSelectedChunk(chunk)}
-              className="border border-[#e2e8f0] bg-[#ffffff] hover:bg-[#f8fafc] p-5 cursor-pointer transition-colors relative"
+              className="rounded-lg border border-hairline bg-surface shadow-card hover:border-hairline-strong hover:-translate-y-[1px] p-5 cursor-pointer transition-all"
             >
-              {/* Top Meta Strip */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-[#f1f5f9] text-xs font-mono">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 bg-[#f1f5f9] text-[#0f172a] font-bold text-[11px] border border-[#e2e8f0]">
-                    RANK #{chunk.rank}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-hairline/70 text-xs font-mono">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="px-2 py-0.5 rounded bg-stone text-ink font-semibold text-[11px] border border-hairline tabular-nums">
+                    #{chunk.rank}
                   </span>
-                  <span className="px-2 py-0.5 bg-[#f1f5f9] text-[#0f766e] font-bold text-[11px] border border-[#e2e8f0]">
+                  <span className="px-2 py-0.5 rounded bg-emeraldDesk-tint text-emeraldDesk font-bold text-[11px] border border-emeraldDesk/20">
                     {chunk.ticker}
                   </span>
-                  <span className="px-2 py-0.5 bg-[#f8fafc] text-[#334155] text-[11px] border border-[#e2e8f0]">
-                    FORM {chunk.form}
+                  <span className="text-ink font-medium text-[11px]">
+                    {chunk.form} · {chunk.section}
                   </span>
-                  <span className="text-[#64748b] text-[11px]">
-                    DISCLOSED: {chunk.filing_date}
-                  </span>
+                  <span className="text-ink-muted text-[11px] tabular-nums">{chunk.filing_date}</span>
                 </div>
 
-                <div className="flex items-center gap-3 text-[11px]">
+                <div className="flex items-center gap-3 text-[11px] tabular-nums">
                   {sent && (
-                    <span className="font-mono text-[10px] uppercase text-[#64748b]">
-                      POLARITY: <strong className={isNeg ? "text-[#b91c1c]" : isPos ? "text-[#15803d]" : "text-[#334155]"}>
-                        {sent.label} ({Math.round(Math.max(sent.positive, sent.negative, sent.neutral) * 100)}%)
-                      </strong>
+                    <span
+                      title="FinBERT financial tone of this filing excerpt (positive, neutral, or negative)"
+                      className={isNeg ? "text-red-700" : isPos ? "text-emerald-700" : "text-ink-muted"}
+                    >
+                      Tone: {sent.label} ({Math.round(Math.max(sent.positive, sent.negative, sent.neutral) * 100)}%)
                     </span>
                   )}
-                  <span className="text-[#cbd5e1]">|</span>
-                  <span className="font-mono text-[#0f766e] font-bold">
-                    CROSS-ENCODER: {chunk.rerank_score.toFixed(4)}
+                  <span
+                    title="Cross-encoder relevance score (higher = stronger match)"
+                    className="text-emeraldDesk font-semibold"
+                  >
+                    Match {chunk.rerank_score.toFixed(4)}
                   </span>
                 </div>
               </div>
 
-              {/* SEC Section Taxonomy */}
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[#64748b] mb-2">
-                SECTION TAXONOMY: <span className="text-[#0f172a] font-semibold">{chunk.section}</span>
-              </div>
-
-              {/* Disclosed Text Body */}
-              <p className="text-sm text-[#334155] font-sans leading-relaxed line-clamp-3 mb-4">
+              <p className="text-sm text-ink-secondary leading-relaxed line-clamp-3 mb-3">
                 {chunk.text}
               </p>
 
-              {/* Audit Ledger Line */}
-              <div className="pt-2 border-t border-[#f1f5f9] flex flex-col sm:flex-row sm:items-center justify-between text-[10px] font-mono text-[#64748b] gap-1">
-                <span className="truncate max-w-lg text-[#94a3b8]">
-                  CHUNK HASH: {chunk.chunk_id}
-                </span>
-                <span className="text-[#0f766e] underline decoration-[#cbd5e1] underline-offset-4 font-semibold uppercase">
-                  View Full Audit Excerpt // SEC EDGAR Source
-                </span>
+              <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
+                <span className="truncate max-w-md tabular-nums">{chunk.chunk_id}</span>
+                <span className="text-emeraldDesk font-semibold">Inspect →</span>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
 
-      {/* Modal for Full Chunk Audit */}
       {selectedChunk && (
-        <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#ffffff] border border-[#cbd5e1] max-w-3xl w-full max-h-[85vh] flex flex-col">
-            {/* Modal Masthead */}
-            <div className="px-6 py-3.5 border-b border-[#e2e8f0] bg-[#f8fafc] flex items-center justify-between">
-              <div className="flex items-center gap-3 text-xs font-mono">
-                <span className="px-2 py-0.5 bg-[#f1f5f9] text-[#0f172a] font-bold border border-[#e2e8f0]">
+        <div
+          className="fixed inset-0 bg-ink/40 backdrop-blur-[2px] z-50 flex items-center justify-center p-4"
+          onClick={() => setSelectedChunk(null)}
+        >
+          <div
+            className="rounded-xl bg-surface border border-hairline-strong shadow-elevated max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-3.5 border-b border-hairline bg-stone flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                <span className="px-2 py-0.5 rounded bg-emeraldDesk-tint text-emeraldDesk font-bold border border-emeraldDesk/20">
                   {selectedChunk.ticker}
                 </span>
-                <span className="text-[#0f172a] font-semibold">
-                  FORM {selectedChunk.form} // {selectedChunk.section}
+                <span className="text-ink font-semibold">
+                  {selectedChunk.form} · {selectedChunk.section}
                 </span>
-                <span className="text-[#64748b]">
-                  ({selectedChunk.filing_date})
-                </span>
+                <span className="text-ink-muted tabular-nums">({selectedChunk.filing_date})</span>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedChunk(null)}
-                className="text-xs font-mono text-[#64748b] hover:text-[#0f172a] px-2 py-1 border border-[#cbd5e1] bg-[#ffffff]"
+                className="text-xs font-mono text-ink-secondary hover:text-ink px-2.5 py-1 rounded-md border border-hairline bg-surface"
               >
-                [CLOSE ESC]
+                Close
               </button>
             </div>
 
-            {/* Modal Body */}
             <div className="p-6 overflow-y-auto space-y-5 text-sm">
-              <div>
-                <div className="text-[10px] font-mono uppercase tracking-widest text-[#64748b] mb-1.5">
-                  Verbatim Regulatory Text (Trafilatura Ingestion)
-                </div>
-                <div className="p-4 bg-[#f8fafc] border border-[#e2e8f0] text-[#0f172a] text-sm leading-relaxed font-serif">
-                  {selectedChunk.text}
-                </div>
+              <div className="p-5 rounded-lg bg-stone border border-hairline text-ink text-[15px] leading-relaxed font-serif">
+                {selectedChunk.text}
               </div>
 
-              <div>
-                <div className="text-[10px] font-mono uppercase tracking-widest text-[#64748b] mb-1.5">
-                  Cryptographic Provenance & Scoring Record
-                </div>
-                <pre className="p-4 bg-[#f8fafc] border border-[#e2e8f0] text-xs font-mono text-[#0f766e] overflow-x-auto">
-                  {JSON.stringify(
-                    {
-                      chunk_id: selectedChunk.chunk_id,
-                      ticker: selectedChunk.ticker,
-                      form: selectedChunk.form,
-                      filing_date: selectedChunk.filing_date,
-                      section: selectedChunk.section,
-                      cross_encoder_score: selectedChunk.rerank_score,
-                      rrf_score: selectedChunk.rrf_score,
-                      source_url: selectedChunk.source_url,
-                      sentiment_distribution: selectedChunk.sentiment,
-                    },
-                    null,
-                    2
-                  )}
-                </pre>
-              </div>
+              <pre className="p-4 rounded-lg bg-stone border border-hairline text-xs font-mono text-emeraldDesk overflow-x-auto">
+                {JSON.stringify(
+                  {
+                    chunk_id: selectedChunk.chunk_id,
+                    ticker: selectedChunk.ticker,
+                    form: selectedChunk.form,
+                    filing_date: selectedChunk.filing_date,
+                    section: selectedChunk.section,
+                    rerank_score: selectedChunk.rerank_score,
+                    rrf_score: selectedChunk.rrf_score,
+                    source_url: selectedChunk.source_url,
+                  },
+                  null,
+                  2
+                )}
+              </pre>
             </div>
 
-            {/* Modal Action Bar */}
-            <div className="px-6 py-3 border-t border-[#e2e8f0] bg-[#f8fafc] flex items-center justify-between text-xs font-mono">
-              <span className="text-[#64748b]">POINT-IN-TIME GUARANTEE: COMPLIANT</span>
+            <div className="px-6 py-3 border-t border-hairline bg-stone flex items-center justify-end">
               <a
                 href={selectedChunk.source_url}
                 target="_blank"
                 rel="noreferrer"
-                className="px-4 py-2 bg-[#0f766e] hover:bg-[#115e59] text-white font-bold uppercase transition-colors"
+                className="px-4 py-2 rounded-md bg-emeraldDesk hover:bg-emeraldDesk-hover text-white text-xs font-mono font-semibold uppercase transition-colors"
               >
-                View Official SEC Filing
+                SEC EDGAR Filing →
               </a>
             </div>
           </div>

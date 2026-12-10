@@ -101,16 +101,16 @@ export default function BenchmarkPanel() {
 
   if (loading) {
     return (
-      <div className="border border-[#e2e8f0] bg-[#ffffff] p-6 text-xs font-mono text-[#64748b]">
-        Loading live benchmark telemetry from eval/results.json...
+      <div className="rounded-lg border border-hairline bg-surface shadow-card p-6 text-xs font-mono text-ink-muted">
+        Loading benchmark telemetry from eval/results.json...
       </div>
     );
   }
 
   if (error || !payload?.results) {
     return (
-      <div className="border border-red-200 bg-red-50 p-6 text-xs font-mono text-red-700">
-        BENCHMARK TELEMETRY UNAVAILABLE: {error || "Run python -m eval.run_all to generate eval/results.json."}
+      <div className="rounded-lg border border-red-200 bg-red-50 p-6 text-xs font-mono text-red-700">
+        {error || "Run python -m eval.run_all to generate eval/results.json."}
       </div>
     );
   }
@@ -127,92 +127,76 @@ export default function BenchmarkPanel() {
   const qaModelEntries = Object.entries(qaCmp?.models || {});
 
   return (
-    <div className="space-y-6">
-      {/* Live Metric Summary Blocks */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
-        <div className="p-5 bg-[#ffffff] border border-[#e2e8f0]">
-          <div className="text-[10px] text-[#64748b] uppercase tracking-wider mb-1">
-            TEMPORAL LEAKAGE INVARIANT
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono tabular-nums">
+        <div className="rounded-lg p-5 bg-surface border border-hairline shadow-card">
+          <div className="text-[10px] text-ink-muted uppercase tracking-wider">Point-in-Time Safety Audit</div>
+          <div className="text-2xl font-bold text-ink mt-1">
+            {temporal ? `${temporal.passed} / ${temporal.total}` : "N/A"}
           </div>
-          <div className="text-2xl font-bold text-[#0f172a] font-mono">
-            {temporal ? `${temporal.passed} / ${temporal.total} PASSED` : "N/A"}
+          <div className="text-emeraldDesk text-[11px] mt-1 font-semibold">
+            {temporal ? `${(temporal.pass_rate * 100).toFixed(1)}% Zero Future-Data Leaks` : ""}
           </div>
-          <div className="text-[#0f766e] text-[11px] mt-1 font-mono font-semibold">
-            {temporal ? `${(temporal.pass_rate * 100).toFixed(1)}% NON-VACUOUS PIT PASS` : ""}
-          </div>
-          <p className="text-[11px] text-[#475569] mt-2 font-sans leading-normal">
-            Enforces SQL acceptance_datetime cutoffs and fails any fixture returning zero pre-cutoff documents.
-          </p>
         </div>
 
-        <div className="p-5 bg-[#ffffff] border border-[#e2e8f0]">
-          <div className="text-[10px] text-[#64748b] uppercase tracking-wider mb-1">
-            FINANCEBENCH DENSE RETRIEVAL (PGVECTOR)
-          </div>
-          <div className="text-2xl font-bold text-[#0f766e] font-mono">
+        <div className="rounded-lg p-5 bg-surface border border-hairline shadow-card">
+          <div className="text-[10px] text-ink-muted uppercase tracking-wider">Search Accuracy (pgvector)</div>
+          <div className="text-2xl font-bold text-emeraldDesk mt-1">
             {bestDense ? `MRR ${bestDense["MRR@10"].toFixed(4)}` : "N/A"}
           </div>
-          <div className="text-[#0f172a] text-[11px] mt-1 font-mono font-semibold">
-            {bestDense ? `RECALL@10 ${bestDense["Recall@10"].toFixed(4)} | NDCG@10 ${bestDense["NDCG@10"].toFixed(4)}` : ""}
+          <div className="text-ink-secondary text-[11px] mt-1">
+            {bestDense ? `Recall@10 ${bestDense["Recall@10"].toFixed(4)} · nDCG ${bestDense["NDCG@10"].toFixed(4)}` : ""}
           </div>
-          <p className="text-[11px] text-[#475569] mt-2 font-sans leading-normal">
-            Un-oracled evaluation across {res.metadata?.total_indexed_chunks?.toLocaleString() || 0} indexed chunks ({fb?.questions_with_corpus_evidence ?? 0}/{fb?.total_financebench_questions ?? 150} matched questions).
-          </p>
         </div>
 
-        <div className="p-5 bg-[#ffffff] border border-[#e2e8f0]">
-          <div className="text-[10px] text-[#64748b] uppercase tracking-wider mb-1">
-            MEASURED SEARCH + RERANK LATENCY
-          </div>
-          <div className="text-2xl font-bold text-[#0f172a] font-mono">
+        <div className="rounded-lg p-5 bg-surface border border-hairline shadow-card">
+          <div className="text-[10px] text-ink-muted uppercase tracking-wider">Query Speed (Median / p95)</div>
+          <div className="text-2xl font-bold text-ink mt-1">
             {latency ? `${latency.p50.toFixed(1)} ms p50` : "N/A"}
           </div>
-          <div className="text-[#0f766e] text-[11px] mt-1 font-mono font-semibold">
-            {latency ? `p95: ${latency.p95.toFixed(1)} ms (${latency.samples} QUERIES)` : ""}
+          <div className="text-ink-secondary text-[11px] mt-1">
+            {latency ? `p95 ${latency.p95.toFixed(1)} ms (${latency.samples} queries)` : ""}
           </div>
-          <p className="text-[11px] text-[#475569] mt-2 font-sans leading-normal">
-            Wall-clock latency across live PostgreSQL HNSW + tsvector RRF + BGE reranking.
-          </p>
         </div>
       </div>
 
-      {/* Real FinanceBench 150 Ablation Table */}
-      <div className="border border-[#e2e8f0] bg-[#ffffff]">
-        <div className="border-b border-[#e2e8f0] px-5 py-3 bg-[#f8fafc] flex flex-wrap items-center justify-between text-xs font-mono text-[#64748b]">
-          <div className="flex items-center gap-2">
-            <span className="text-[#0f172a] font-bold uppercase">FINANCEBENCH 150 RETRIEVAL ABLATION</span>
-            <span className="text-[#cbd5e1]">/</span>
-            <span>MEDIAN {fb?.relevant_chunks_per_query_stats?.median ?? 0} GOLD CHUNKS/Q (MAX {fb?.relevant_chunks_per_query_stats?.max ?? 0})</span>
-          </div>
-          <span className="text-[#0f766e] font-semibold">SOURCE: /API/BENCHMARKS (EVAL/RESULTS.JSON)</span>
+      <div className="rounded-lg border border-hairline bg-surface shadow-card overflow-hidden">
+        <div className="border-b border-hairline px-5 py-3 bg-stone flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink-muted">
+          <span className="text-ink font-semibold uppercase">
+            FinanceBench 150 Ablation ({fb?.questions_with_corpus_evidence ?? 0}/
+            {fb?.total_financebench_questions ?? 150} matched)
+          </span>
+          <span className="tabular-nums">
+            Median {fb?.relevant_chunks_per_query_stats?.median ?? 0} gold/q
+          </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[#f8fafc] text-[#64748b] uppercase border-b border-[#e2e8f0]">
+          <table className="w-full text-left text-xs font-mono tabular-nums">
+            <thead className="bg-stone/70 text-ink-muted uppercase border-b border-hairline text-[11px]">
               <tr>
-                <th className="py-3 px-4 font-normal">Retrieval Configuration</th>
-                <th className="py-3 px-4 font-normal">HitRate@10</th>
-                <th className="py-3 px-4 font-normal">Recall@10</th>
-                <th className="py-3 px-4 font-normal">MRR@10</th>
-                <th className="py-3 px-4 font-normal">nDCG@10</th>
-                <th className="py-3 px-4 font-normal">Mean Latency</th>
+                <th className="py-3 px-4 font-semibold">Configuration</th>
+                <th className="py-3 px-4 font-semibold">HitRate@10</th>
+                <th className="py-3 px-4 font-semibold">Recall@10</th>
+                <th className="py-3 px-4 font-semibold">MRR@10</th>
+                <th className="py-3 px-4 font-semibold">nDCG@10</th>
+                <th className="py-3 px-4 font-semibold">Mean Latency</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f1f5f9]">
+            <tbody className="divide-y divide-hairline/70">
               {ablationEntries.map(([name, m]) => {
                 const isFinal = name.includes("reranker");
                 return (
                   <tr
                     key={name}
-                    className={isFinal ? "bg-[#f0fdfa] text-[#0f172a]" : "text-[#475569] hover:bg-[#f8fafc]"}
+                    className={isFinal ? "bg-emeraldDesk-tint/60 text-ink" : "text-ink-secondary hover:bg-stone/60"}
                   >
-                    <td className="py-3.5 px-4 font-medium text-[#0f172a]">{name}</td>
-                    <td className="py-3.5 px-4">{(m["HitRate@10"] ?? m["Recall@10"]).toFixed(4)}</td>
-                    <td className="py-3.5 px-4 font-bold text-[#0f766e]">{m["Recall@10"].toFixed(4)}</td>
-                    <td className="py-3.5 px-4">{m["MRR@10"].toFixed(4)}</td>
-                    <td className="py-3.5 px-4">{m["NDCG@10"].toFixed(4)}</td>
-                    <td className="py-3.5 px-4 text-[#64748b]">{m["Mean Latency (ms)"].toFixed(2)} ms</td>
+                    <td className="py-3 px-4 font-semibold text-ink font-sans">{name}</td>
+                    <td className="py-3 px-4">{(m["HitRate@10"] ?? m["Recall@10"]).toFixed(4)}</td>
+                    <td className="py-3 px-4 font-bold text-emeraldDesk">{m["Recall@10"].toFixed(4)}</td>
+                    <td className="py-3 px-4">{m["MRR@10"].toFixed(4)}</td>
+                    <td className="py-3 px-4">{m["NDCG@10"].toFixed(4)}</td>
+                    <td className="py-3 px-4 text-ink-muted">{m["Mean Latency (ms)"].toFixed(2)} ms</td>
                   </tr>
                 );
               })}
@@ -221,26 +205,26 @@ export default function BenchmarkPanel() {
         </div>
       </div>
 
-      {/* QA Model Comparison & Anomaly Detection Ledger */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-mono">
-        <div className="border border-[#e2e8f0] bg-[#ffffff]">
-          <div className="border-b border-[#e2e8f0] px-5 py-3 bg-[#f8fafc] text-[#64748b] uppercase">
-            LOCAL QA MODEL COMPARISON // JUDGE: {qaCmp?.judge_model || "OLLAMA"}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs font-mono">
+        <div className="rounded-lg border border-hairline bg-surface shadow-card overflow-hidden">
+          <div className="border-b border-hairline px-5 py-3 bg-stone text-ink font-semibold uppercase">
+            QA Model Comparison · Judge {qaCmp?.judge_model || "Ollama"}
           </div>
-          <div className="p-5 space-y-3">
+          <div className="p-5 space-y-2.5 tabular-nums">
             {qaModelEntries.length > 0 ? (
               qaModelEntries.map(([modelName, metrics]) => (
-                <div key={modelName} className="flex justify-between border-b border-[#f1f5f9] pb-2">
-                  <span className="text-[#64748b]">{modelName}:</span>
-                  <strong className="text-[#0f172a]">
-                    {metrics.faithful_pass}/{metrics.evaluated} faithful ({(metrics.faithful_rate * 100).toFixed(1)}%) | {metrics.citation_pass}/{metrics.evaluated} cited
+                <div key={modelName} className="flex justify-between gap-2 border-b border-hairline/60 pb-2">
+                  <span className="text-ink-muted">{modelName}</span>
+                  <strong className="text-ink">
+                    {metrics.faithful_pass}/{metrics.evaluated} faithful ({(metrics.faithful_rate * 100).toFixed(1)}%) ·{" "}
+                    {metrics.citation_pass}/{metrics.evaluated} cited
                   </strong>
                 </div>
               ))
             ) : qaJudge ? (
-              <div className="flex justify-between border-b border-[#f1f5f9] pb-2">
-                <span className="text-[#64748b]">JUDGE FAITHFUL / CITATION:</span>
-                <strong className="text-[#0f172a]">
+              <div className="flex justify-between gap-2">
+                <span className="text-ink-muted">Faithful / Citation</span>
+                <strong className="text-ink">
                   {(qaJudge.faithful_rate * 100).toFixed(1)}% / {(qaJudge.citation_rate * 100).toFixed(1)}%
                 </strong>
               </div>
@@ -248,25 +232,26 @@ export default function BenchmarkPanel() {
           </div>
         </div>
 
-        <div className="border border-[#e2e8f0] bg-[#ffffff]">
-          <div className="border-b border-[#e2e8f0] px-5 py-3 bg-[#f8fafc] text-[#64748b] uppercase">
-            CORPUS &amp; ANOMALY METADATA
+        <div className="rounded-lg border border-hairline bg-surface shadow-card overflow-hidden">
+          <div className="border-b border-hairline px-5 py-3 bg-stone text-ink font-semibold uppercase">
+            Corpus Metadata
           </div>
-          <div className="p-5 space-y-3">
-            <div className="flex justify-between border-b border-[#f1f5f9] pb-2">
-              <span className="text-[#64748b]">INDEXED ENTITIES / CHUNKS:</span>
-              <strong className="text-[#0f172a]">
-                {res.metadata?.total_entities?.toLocaleString() || 0} / {res.metadata?.total_indexed_chunks?.toLocaleString() || 0}
+          <div className="p-5 space-y-2.5 tabular-nums">
+            <div className="flex justify-between gap-2 border-b border-hairline/60 pb-2">
+              <span className="text-ink-muted">Entities / Chunks</span>
+              <strong className="text-ink">
+                {res.metadata?.total_entities?.toLocaleString() || 0} /{" "}
+                {res.metadata?.total_indexed_chunks?.toLocaleString() || 0}
               </strong>
             </div>
-            <div className="flex justify-between border-b border-[#f1f5f9] pb-2">
-              <span className="text-[#64748b]">XBRL SYNTHETIC ANOMALY PR-AUC:</span>
-              <strong className="text-[#0f172a]">{dq ? dq.pr_auc.toFixed(4) : "N/A"}</strong>
+            <div className="flex justify-between gap-2 border-b border-hairline/60 pb-2">
+              <span className="text-ink-muted">XBRL Anomaly PR-AUC</span>
+              <strong className="text-ink">{dq ? dq.pr_auc.toFixed(4) : "N/A"}</strong>
             </div>
-            <div className="flex justify-between">
-              <span className="text-[#64748b]">GIT SHA / EMBEDDER:</span>
-              <strong className="text-[#0f766e]">
-                {(res.metadata?.git_sha || "N/A").slice(0, 7)} // {res.metadata?.embedding_model || "BGE"}
+            <div className="flex justify-between gap-2">
+              <span className="text-ink-muted">SHA / Embedder</span>
+              <strong className="text-emeraldDesk">
+                {(res.metadata?.git_sha || "N/A").slice(0, 7)} · {res.metadata?.embedding_model || "BGE"}
               </strong>
             </div>
           </div>
