@@ -5,10 +5,11 @@ import React, { useState, useEffect } from "react";
 interface SearchBarProps {
   onSearch: (params: { q: string; entity?: string; before?: string; strictPIT: boolean }) => void;
   isLoading: boolean;
+  elapsedSec?: number;
   selectedTicker?: string;
 }
 
-export default function SearchBar({ onSearch, isLoading, selectedTicker }: SearchBarProps) {
+export default function SearchBar({ onSearch, isLoading, elapsedSec, selectedTicker }: SearchBarProps) {
   const [query, setQuery] = useState("What did JPMorgan report regarding allowance for credit losses in 2023?");
   const [entity, setEntity] = useState(selectedTicker || "JPM");
   const [beforeDate, setBeforeDate] = useState("2025-12-31");
@@ -81,7 +82,7 @@ export default function SearchBar({ onSearch, isLoading, selectedTicker }: Searc
             disabled={isLoading}
             className="w-full py-2.5 px-4 rounded-md bg-emeraldDesk text-white hover:bg-emeraldDesk-hover font-semibold text-xs uppercase font-mono tracking-wider transition-all disabled:opacity-50 shadow-sm flex items-center justify-center whitespace-nowrap"
           >
-            {isLoading ? "Running..." : "Execute"}
+            {isLoading ? `Running... ${(elapsedSec ?? 0).toFixed(1)}s` : "Execute"}
           </button>
         </div>
       </div>

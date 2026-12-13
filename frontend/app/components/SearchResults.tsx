@@ -26,10 +26,33 @@ interface SearchResultsProps {
   query: string;
   entityLinked?: any;
   latencyMs?: number;
+  isLoading?: boolean;
+  elapsedSec?: number;
 }
 
-export default function SearchResults({ results, query, entityLinked, latencyMs }: SearchResultsProps) {
+export default function SearchResults({
+  results,
+  query,
+  entityLinked,
+  latencyMs,
+  isLoading,
+  elapsedSec,
+}: SearchResultsProps) {
   const [selectedChunk, setSelectedChunk] = useState<ChunkResult | null>(null);
+
+  if (isLoading) {
+    return (
+      <div className="rounded-lg border border-hairline bg-surface shadow-card p-10 text-center space-y-2">
+        <div className="inline-flex items-center gap-2 text-xs font-mono font-semibold text-emeraldDesk tabular-nums">
+          <span className="w-2 h-2 rounded-full bg-emeraldDesk animate-pulse" />
+          <span>Retrieving SEC filing chunks... {(elapsedSec ?? 0).toFixed(1)}s</span>
+        </div>
+        <p className="text-xs font-mono text-ink-muted">
+          Querying point-in-time index &amp; bi-temporal knowledge graph
+        </p>
+      </div>
+    );
+  }
 
   if (!results || results.length === 0) {
     return (

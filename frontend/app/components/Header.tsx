@@ -66,7 +66,7 @@ export default function Header({
           href="https://finance-kg-api.onrender.com/docs"
           target="_blank"
           rel="noreferrer"
-          className="self-start sm:self-auto text-xs font-mono text-ink-muted hover:text-emeraldDesk transition-colors border border-hairline rounded-md px-3 py-1.5 bg-stone"
+          className="self-start sm:self-auto text-xs font-mono font-semibold text-white bg-emeraldDesk hover:bg-emeraldDesk-hover transition-colors rounded-md px-3.5 py-2 shadow-sm"
         >
           OpenAPI Spec
         </a>

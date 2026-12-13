@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Header from "./components/Header";
 import SearchBar from "./components/SearchBar";
 import SearchResults from "./components/SearchResults";
@@ -16,6 +16,19 @@ export default function Home() {
   const [entityLinked, setEntityLinked] = useState<any>(null);
   const [latencyMs, setLatencyMs] = useState<number | undefined>(undefined);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchElapsedSec, setSearchElapsedSec] = useState(0);
+
+  useEffect(() => {
+    if (!isSearching) {
+      setSearchElapsedSec(0);
+      return;
+    }
+    const t0 = Date.now();
+    const timer = setInterval(() => {
+      setSearchElapsedSec((Date.now() - t0) / 1000);
+    }, 100);
+    return () => clearInterval(timer);
+  }, [isSearching]);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [retrievalBackend, setRetrievalBackend] = useState<"pgvector" | "bitvecdb" | "compare">("pgvector");
   const [engineTelemetry, setEngineTelemetry] = useState<any>(null);
@@ -226,7 +239,12 @@ export default function Home() {
                 </div>
               )}
 
-              <SearchBar onSearch={handleSearch} isLoading={isSearching} selectedTicker={selectedTicker} />
+              <SearchBar
+                onSearch={handleSearch}
+                isLoading={isSearching}
+                elapsedSec={searchElapsedSec}
+                selectedTicker={selectedTicker}
+              />
 
               {searchError && (
                 <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-mono text-red-700">
@@ -239,6 +257,8 @@ export default function Home() {
                 query={searchQuery}
                 entityLinked={entityLinked}
                 latencyMs={latencyMs}
+                isLoading={isSearching}
+                elapsedSec={searchElapsedSec}
               />
             </div>
           )}
