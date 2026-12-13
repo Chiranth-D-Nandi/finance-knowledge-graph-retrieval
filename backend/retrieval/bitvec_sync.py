@@ -152,7 +152,7 @@ def sync_from_postgres(
                             embedding::text AS emb_str, source_url, sha256, entities, sentiment
                         FROM (
                             SELECT *,
-                                ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY filing_date DESC, chunk_index ASC) AS rn
+                                ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY chunk_index ASC, filing_date ASC) AS rn
                             FROM filing_chunks
                             WHERE embedding IS NOT NULL
                         ) sub

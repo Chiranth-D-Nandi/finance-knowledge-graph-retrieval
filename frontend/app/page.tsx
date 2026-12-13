@@ -67,7 +67,8 @@ export default function Home() {
         if (!resp.ok) {
           throw new Error(data.detail || data.error || `HTTP ${resp.status}`);
         }
-        const primary = data.bitvecdb || data.pgvector || {};
+        const bvHasResults = (data.bitvecdb?.results || []).length > 0;
+        const primary = (bvHasResults ? data.bitvecdb : data.pgvector) || data.bitvecdb || {};
         setSearchResults(primary.results || []);
         setEntityLinked(primary.entity_linked || null);
         setLatencyMs(primary.latency_ms);
@@ -205,7 +206,7 @@ export default function Home() {
                     </button>
                   ))}
                 </div>
-                {engineTelemetry && (
+                {engineTelemetry?.strategy_used && (
                   <div className="flex flex-wrap items-center gap-4 text-[11px] text-emeraldDesk tabular-nums">
                     <span>
                       ROUTER <strong>{engineTelemetry.strategy_used}</strong>

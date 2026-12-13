@@ -117,7 +117,7 @@ export default function SearchBar({ onSearch, isLoading, elapsedSec, selectedTic
             onClick={() => {
               setQuery("NVIDIA revenue recognition and gross margin expansion from Data Center Hopper architecture");
               setEntity("NVDA");
-              setBeforeDate("2024-03-01");
+              setBeforeDate("2025-12-31");
             }}
             className="px-2.5 py-1 rounded-md bg-stone hover:bg-canvas text-ink-secondary hover:text-ink border border-hairline transition-colors"
           >
