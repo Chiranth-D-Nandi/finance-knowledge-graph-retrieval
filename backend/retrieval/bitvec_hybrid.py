@@ -46,6 +46,9 @@ class BitVecHybridRetriever(RetrievalBackend):
         device: Optional[str] = None,
         sync_policy: str = "group_commit",
         auto_recover: bool = True,
+        hnsw_m: int = 16,
+        hnsw_ef_construction: int = 128,
+        hnsw_ef_search: int = 64,
     ):
         self.data_dir = Path(data_dir) if data_dir is not None else settings.BITVECDB_DATA_DIR
         self.data_dir.mkdir(parents=True, exist_ok=True)
@@ -59,9 +62,9 @@ class BitVecHybridRetriever(RetrievalBackend):
             data_dir=str(self.data_dir),
             dim=self.dim,
             sync_policy=sync_policy,
-            hnsw_m=16,
-            hnsw_ef_construction=128,
-            hnsw_ef_search=64,
+            hnsw_m=hnsw_m,
+            hnsw_ef_construction=hnsw_ef_construction,
+            hnsw_ef_search=hnsw_ef_search,
         )
         self.sidecar_path = self.data_dir / "chunk_sidecar.json"
         self.chunk_meta_store: Dict[str, Dict[str, Any]] = {}

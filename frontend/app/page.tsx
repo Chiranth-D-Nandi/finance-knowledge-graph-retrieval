@@ -75,6 +75,7 @@ export default function Home() {
         setCompareTelemetry({
           pg_ms: data.pgvector?.latency_ms,
           bv_ms: data.bitvecdb?.latency_ms,
+          bitvec_sync: data.bitvec_sync,
           overlap_top_k: data.overlap_top_k,
           jaccard: data.jaccard_overlap,
         });
@@ -230,6 +231,8 @@ export default function Home() {
                     <strong className="text-emeraldDesk">
                       {compareTelemetry.bv_ms !== null && compareTelemetry.bv_ms !== undefined
                         ? `${compareTelemetry.bv_ms} ms`
+                        : compareTelemetry.bitvec_sync?.status === "syncing"
+                        ? `syncing ${compareTelemetry.bitvec_sync.synced}/${compareTelemetry.bitvec_sync.total} (~${compareTelemetry.bitvec_sync.eta_seconds}s left)`
                         : "warming up..."}
                     </strong>
                   </span>

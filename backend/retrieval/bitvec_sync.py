@@ -113,9 +113,18 @@ def sync_from_postgres(
     data_dir: Optional[Path | str] = None,
     batch_size: int = 2000,
     run_checkpoint: bool = True,
+    max_chunks: Optional[int] = None,
+    hnsw_ef_construction: int = 128,
+    sync_policy: str = "group_commit",
+    progress_cb: Optional[Any] = None,
 ) -> Dict[str, Any]:
-    """Stream all embedded chunks + bi-temporal KG edges from PostgreSQL into BitVecDB."""
-    retriever = BitVecHybridRetriever(data_dir=data_dir, auto_recover=False)
+    """Stream embedded chunks + bi-temporal KG edges from PostgreSQL into BitVecDB."""
+    retriever = BitVecHybridRetriever(
+        data_dir=data_dir,
+        auto_recover=False,
+        sync_policy=sync_policy,
+        hnsw_ef_construction=hnsw_ef_construction,
+    )
 
     with session_scope(database_url) as sess:
         total_pg = int(sess.execute(text("SELECT COUNT(*) FROM filing_chunks WHERE embedding IS NOT NULL")).scalar_one())
@@ -124,25 +133,51 @@ def sync_from_postgres(
         ).mappings().all()
         edges = [dict(r) for r in edges_rows]
 
+    target_total = min(total_pg, max_chunks) if max_chunks else total_pg
+    if progress_cb:
+        progress_cb(0, target_total)
+
     synced = 0
     offset = 0
-    while offset < total_pg:
+    while synced < target_total:
+        lim = min(batch_size, target_total - synced)
         with session_scope(database_url) as sess:
-            rows = sess.execute(
-                text(
-                    """
-                    SELECT
-                        chunk_id, filing_id, cik, ticker, form_type, filing_date,
-                        period_of_report, acceptance_datetime, section, text,
-                        embedding::text AS emb_str, source_url, sha256, entities, sentiment
-                    FROM filing_chunks
-                    WHERE embedding IS NOT NULL
-                    ORDER BY chunk_id
-                    LIMIT :lim OFFSET :off
-                    """
-                ),
-                {"lim": batch_size, "off": offset},
-            ).mappings().all()
+            if max_chunks:
+                rows = sess.execute(
+                    text(
+                        """
+                        SELECT
+                            chunk_id, filing_id, cik, ticker, form_type, filing_date,
+                            period_of_report, acceptance_datetime, section, text,
+                            embedding::text AS emb_str, source_url, sha256, entities, sentiment
+                        FROM (
+                            SELECT *,
+                                ROW_NUMBER() OVER (PARTITION BY ticker ORDER BY filing_date DESC, chunk_index ASC) AS rn
+                            FROM filing_chunks
+                            WHERE embedding IS NOT NULL
+                        ) sub
+                        ORDER BY rn ASC, ticker ASC
+                        LIMIT :lim OFFSET :off
+                        """
+                    ),
+                    {"lim": lim, "off": offset},
+                ).mappings().all()
+            else:
+                rows = sess.execute(
+                    text(
+                        """
+                        SELECT
+                            chunk_id, filing_id, cik, ticker, form_type, filing_date,
+                            period_of_report, acceptance_datetime, section, text,
+                            embedding::text AS emb_str, source_url, sha256, entities, sentiment
+                        FROM filing_chunks
+                        WHERE embedding IS NOT NULL
+                        ORDER BY chunk_id
+                        LIMIT :lim OFFSET :off
+                        """
+                    ),
+                    {"lim": lim, "off": offset},
+                ).mappings().all()
 
         if not rows:
             break
@@ -178,7 +213,9 @@ def sync_from_postgres(
         )
         synced += len(batch_chunks)
         offset += len(rows)
-        logger.info("Synced %d / %d chunks to BitVecDB...", synced, total_pg)
+        if progress_cb:
+            progress_cb(synced, target_total)
+        logger.info("Synced %d / %d chunks to BitVecDB...", synced, target_total)
 
     if run_checkpoint:
         retriever.engine.checkpoint()

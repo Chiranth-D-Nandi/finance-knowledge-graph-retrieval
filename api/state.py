@@ -31,6 +31,7 @@ class AppState:
         self.retrieval_engine: Optional[RetrievalEngine] = None
         self.pg_retriever: Optional[PgVectorHybridRetriever] = None
         self.bitvec_retriever: Optional[Any] = None
+        self.bitvec_sync_state: Dict[str, Any] = {"status": "idle", "synced": 0, "total": 0, "eta_seconds": 0}
         self.qa_engine: Optional[QAEngine] = None
         self.kg_builder: Optional[TemporalKGBuilder] = None
         self.kg_store: Optional[BiTemporalKGStore] = None
@@ -105,10 +106,32 @@ class AppState:
                     pg_retriever=self.pg_retriever,
                     bitvec_retriever=self.bitvec_retriever,
                 )
-                if self.bitvec_retriever is None and 0 < self.db_chunk_count <= 5000:
+                if self.bitvec_retriever is None and self.db_chunk_count > 0:
                     import threading
+                    import time as _time
 
                     def _bg_sync_bitvec() -> None:
+                        t_sync0 = _time.perf_counter()
+                        use_fast = self.db_chunk_count > 1000
+                        target_n = 800 if use_fast else self.db_chunk_count
+                        self.bitvec_sync_state = {
+                            "status": "syncing",
+                            "synced": 0,
+                            "total": target_n,
+                            "eta_seconds": 25,
+                        }
+
+                        def _on_progress(done: int, total: int) -> None:
+                            elapsed = max(0.1, _time.perf_counter() - t_sync0)
+                            rate = done / elapsed if done > 0 else (target_n / 25.0)
+                            eta = max(0, int((total - done) / max(rate, 1e-3)))
+                            self.bitvec_sync_state = {
+                                "status": "syncing",
+                                "synced": done,
+                                "total": total,
+                                "eta_seconds": eta,
+                            }
+
                         try:
                             from backend.retrieval.bitvec_hybrid import BitVecHybridRetriever
                             from backend.retrieval.bitvec_sync import sync_from_postgres
@@ -116,19 +139,37 @@ class AppState:
                             sync_stats = sync_from_postgres(
                                 database_url=settings.DATABASE_URL,
                                 data_dir=settings.BITVECDB_DATA_DIR,
-                                batch_size=1000,
+                                batch_size=200,
                                 run_checkpoint=False,
+                                max_chunks=800 if use_fast else None,
+                                hnsw_ef_construction=32 if use_fast else 128,
+                                sync_policy="none" if use_fast else "group_commit",
+                                progress_cb=_on_progress,
                             )
                             bv = BitVecHybridRetriever(
                                 data_dir=settings.BITVECDB_DATA_DIR,
                                 entity_registry=self.entity_registry,
-                                auto_recover=True,
+                                auto_recover=False,
+                                sync_policy="none" if use_fast else "group_commit",
+                                hnsw_ef_construction=32 if use_fast else 128,
                             )
+                            bv.engine.recover()
+                            sidecar = settings.BITVECDB_DATA_DIR / "chunk_sidecar.json"
+                            if sidecar.exists():
+                                import json as _json
+                                bv.chunk_meta_store = _json.loads(sidecar.read_text(encoding="utf-8"))
                             self.bitvec_retriever = bv
                             if self.retrieval_engine is not None:
                                 self.retrieval_engine.bitvec_retriever = bv
+                            self.bitvec_sync_state = {
+                                "status": "ready",
+                                "synced": sync_stats.get("bitvec_active_docs", target_n),
+                                "total": sync_stats.get("bitvec_active_docs", target_n),
+                                "eta_seconds": 0,
+                            }
                             logger.info("Background-synced PostgreSQL -> BitVecDB (%s).", sync_stats)
                         except Exception as exc:
+                            self.bitvec_sync_state = {"status": "error", "synced": 0, "total": target_n, "eta_seconds": 0}
                             logger.warning("BitVecDB background sync skipped: %s", exc)
 
                     threading.Thread(target=_bg_sync_bitvec, name="bitvec-bg-sync", daemon=True).start()

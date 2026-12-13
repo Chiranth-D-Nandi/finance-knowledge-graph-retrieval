@@ -78,6 +78,7 @@ def _run_compare(
         "limit": limit,
         "pgvector": pg_res,
         "bitvecdb": bv_res,
+        "bitvec_sync": getattr(app_state, "bitvec_sync_state", None),
         "overlap_top_k": overlap,
         "jaccard_overlap": round(overlap / union_sz, 4) if union_sz else 0.0,
     }
