@@ -69,7 +69,7 @@ app.include_router(impact.router)
 app.include_router(entity.router)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 async def health_check() -> Dict[str, Any]:
     """Health and index readiness status check."""
     kg_nodes = 0
