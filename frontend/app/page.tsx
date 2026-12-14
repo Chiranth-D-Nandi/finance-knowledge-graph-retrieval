@@ -112,7 +112,7 @@ export default function Home() {
     <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emeraldDesk selection:text-white">
       <Header activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      <div className="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-8 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-8 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Left Rail: Entity Mastering Ledger + Compact Architecture Spec */}
         <aside className="lg:col-span-3 space-y-4 lg:sticky lg:top-32">
           <div className="rounded-lg border border-hairline bg-surface shadow-card overflow-hidden">
@@ -282,12 +282,41 @@ export default function Home() {
         </main>
       </div>
 
-      <footer className="border-t border-hairline bg-surface py-4 px-4 sm:px-8 text-[11px] font-mono text-ink-muted mt-auto">
-        <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-          <span className="text-ink-secondary font-semibold">
-            Financial Knowledge Graph &amp; Temporal Retrieval
-          </span>
-          <span>SEC EDGAR · Yahoo Finance · FRED · Wikidata</span>
+      <footer className="border-t border-hairline bg-surface py-4 px-4 sm:px-8 text-[11px] font-mono text-ink-muted mt-4">
+        <div className="max-w-[1600px] mx-auto space-y-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <span className="text-ink-secondary font-semibold">
+              Financial Knowledge Graph &amp; Temporal Retrieval
+            </span>
+            <span>SEC EDGAR · Yahoo Finance · FRED · Wikidata</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
+            <span className="text-ink-secondary">View my other live projects:</span>
+            <a
+              href="https://finance-graph-rag.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emeraldDesk underline underline-offset-2 transition-colors"
+            >
+              finance-graph-rag.vercel.app
+            </a>
+            <a
+              href="https://pypi.org/project/llm-supply-sec/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emeraldDesk underline underline-offset-2 transition-colors"
+            >
+              pypi.org/project/llm-supply-sec
+            </a>
+            <a
+              href="https://chiranth-nandi.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emeraldDesk underline underline-offset-2 transition-colors"
+            >
+              chiranth-nandi.vercel.app
+            </a>
+          </div>
         </div>
       </footer>
     </div>
