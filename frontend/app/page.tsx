@@ -296,20 +296,20 @@ export default function Home() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-muted">
             <span className="text-ink-secondary">View my other live projects:</span>
             <a
-              href="https://finance-graph-rag.vercel.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-emeraldDesk underline underline-offset-2 transition-colors"
-            >
-              finance-graph-rag.vercel.app
-            </a>
-            <a
               href="https://pypi.org/project/llm-supply-sec/"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-emeraldDesk underline underline-offset-2 transition-colors"
             >
               pypi.org/project/llm-supply-sec
+            </a>
+            <a
+              href="https://n8n-content-engine.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-emeraldDesk underline underline-offset-2 transition-colors"
+            >
+              n8n-content-engine.vercel.app
             </a>
             <a
               href="https://chiranth-nandi.vercel.app/"
