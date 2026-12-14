@@ -148,6 +148,8 @@ async def get_benchmarks() -> Dict[str, Any]:
         "results": _load_json("results.json"),
         "financebench_summary": _load_json("patronus_financebench_summary.json"),
         "qa_comparison": _load_json("qa_model_comparison.json"),
+        "bitvecdb_benchmarks": _load_json("bitvecdb_benchmark_results.json"),
+        "bitvecdb_crash_report": _load_json("bitvecdb_crash_report.json"),
     }
 
 

@@ -71,6 +71,37 @@ interface BenchmarksPayload {
     questions: number;
     models: Record<string, QAModelMetrics>;
   };
+  bitvecdb_benchmarks?: {
+    selectivity_sweep?: Array<{
+      selectivity: string;
+      system: string;
+      strategy_observed: string;
+      recall_at_10: number;
+      p50_ms: number;
+      qps: number;
+    }>;
+    mvcc_concurrency?: Array<{
+      mode: string;
+      threads: number;
+      qps: number;
+      p50_ms: number;
+      p99_ms: number;
+    }>;
+    finance_kg_pit_benchmark?: {
+      fixtures_evaluated: number;
+      non_empty_retrievals: number;
+      temporal_leakage_violations: number;
+      p50_ms: number;
+      qps: number;
+    };
+  };
+  bitvecdb_crash_report?: {
+    total_seeded_crashes: number;
+    passed: number;
+    acked_write_losses: number;
+    state_corruptions: number;
+    torn_tails_injected_and_healed: number;
+  };
 }
 
 export default function BenchmarkPanel() {
@@ -125,12 +156,26 @@ export default function BenchmarkPanel() {
   const qaJudge = fb?.qa_judge_summary;
   const qaCmp = payload.qa_comparison;
   const qaModelEntries = Object.entries(qaCmp?.models || {});
+  const bvBench = payload.bitvecdb_benchmarks;
+  const bvCrash = payload.bitvecdb_crash_report;
+  const bvAutoRows = (bvBench?.selectivity_sweep || []).filter((r) => r.system.includes("FANNS + ACORN-1"));
+  const bvNaiveMap = new Map(
+    (bvBench?.selectivity_sweep || [])
+      .filter((r) => r.system.includes("Naive Post-Filter"))
+      .map((r) => [r.selectivity, r])
+  );
+  const mvccRows = (bvBench?.mvcc_concurrency || []).filter((r) => r.mode === "MVCC");
+  const lockMap = new Map(
+    (bvBench?.mvcc_concurrency || [])
+      .filter((r) => r.mode === "CoarseLock")
+      .map((r) => [r.threads, r])
+  );
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono tabular-nums">
         <div className="rounded-lg p-5 bg-surface border border-hairline shadow-card">
-          <div className="text-[10px] text-ink-muted uppercase tracking-wider">Point-in-Time Safety Audit</div>
+          <div className="text-[10px] text-ink-muted uppercase tracking-wider">Point-in-Time Guardrail</div>
           <div className="text-2xl font-bold text-ink mt-1">
             {temporal ? `${temporal.passed} / ${temporal.total}` : "N/A"}
           </div>
@@ -257,6 +302,100 @@ export default function BenchmarkPanel() {
           </div>
         </div>
       </div>
+
+      {(bvBench || bvCrash) && (
+        <div className="space-y-5 pt-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono tabular-nums">
+            <div className="rounded-lg p-5 bg-surface border border-hairline shadow-card">
+              <div className="text-[10px] text-ink-muted uppercase tracking-wider">
+                BitVecDB (C++, Custom) Crash Guardrail
+              </div>
+              <div className="text-2xl font-bold text-ink mt-1">
+                {bvCrash ? `${bvCrash.passed} / ${bvCrash.total_seeded_crashes}` : "N/A"}
+              </div>
+              <div className="text-emeraldDesk text-[11px] mt-1 font-semibold">
+                {bvCrash
+                  ? `${bvCrash.acked_write_losses} lost writes · ${bvCrash.torn_tails_injected_and_healed} torn WALs healed`
+                  : ""}
+              </div>
+            </div>
+
+            <div className="rounded-lg p-5 bg-surface border border-hairline shadow-card">
+              <div className="text-[10px] text-ink-muted uppercase tracking-wider">
+                BitVecDB (C++, Custom) PIT Queries
+              </div>
+              <div className="text-2xl font-bold text-emeraldDesk mt-1">
+                {bvBench?.finance_kg_pit_benchmark
+                  ? `${bvBench.finance_kg_pit_benchmark.p50_ms.toFixed(3)} ms p50`
+                  : "N/A"}
+              </div>
+              <div className="text-ink-secondary text-[11px] mt-1">
+                {bvBench?.finance_kg_pit_benchmark
+                  ? `${bvBench.finance_kg_pit_benchmark.qps.toFixed(0)} QPS · ${bvBench.finance_kg_pit_benchmark.temporal_leakage_violations} leaks`
+                  : ""}
+              </div>
+            </div>
+
+            <div className="rounded-lg p-5 bg-surface border border-hairline shadow-card">
+              <div className="text-[10px] text-ink-muted uppercase tracking-wider">
+                Lock-Free MVCC (8 Threads)
+              </div>
+              <div className="text-2xl font-bold text-ink mt-1">
+                {mvccRows.find((r) => r.threads === 8)
+                  ? `${Math.round(mvccRows.find((r) => r.threads === 8)!.qps).toLocaleString()} QPS`
+                  : "N/A"}
+              </div>
+              <div className="text-ink-secondary text-[11px] mt-1">
+                {lockMap.get(8)
+                  ? `vs CoarseLock ${Math.round(lockMap.get(8)!.qps).toLocaleString()} QPS`
+                  : ""}
+              </div>
+            </div>
+          </div>
+
+          {bvAutoRows.length > 0 && (
+            <div className="rounded-lg border border-hairline bg-surface shadow-card overflow-hidden">
+              <div className="border-b border-hairline px-5 py-3 bg-stone flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink-muted">
+                <span className="text-ink font-semibold uppercase">
+                  BitVecDB (C++, Custom) Selectivity Sweep (20,000 Vectors · 128d)
+                </span>
+                <span>FANNS Router + ACORN-1 vs. Naive Post-Filter HNSW</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs font-mono tabular-nums">
+                  <thead className="bg-stone/70 text-ink-muted uppercase border-b border-hairline text-[11px]">
+                    <tr>
+                      <th className="py-3 px-4 font-semibold">Selectivity</th>
+                      <th className="py-3 px-4 font-semibold">Router Strategy</th>
+                      <th className="py-3 px-4 font-semibold">BitVecDB Recall@10</th>
+                      <th className="py-3 px-4 font-semibold">Naive HNSW Recall@10</th>
+                      <th className="py-3 px-4 font-semibold">p50 Latency</th>
+                      <th className="py-3 px-4 font-semibold">Throughput</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-hairline/70">
+                    {bvAutoRows.map((row) => {
+                      const naive = bvNaiveMap.get(row.selectivity);
+                      return (
+                        <tr key={row.selectivity} className="text-ink-secondary hover:bg-stone/60">
+                          <td className="py-3 px-4 font-semibold text-ink">{row.selectivity}</td>
+                          <td className="py-3 px-4 text-emeraldDesk font-semibold">{row.strategy_observed}</td>
+                          <td className="py-3 px-4 font-bold text-emeraldDesk">{row.recall_at_10.toFixed(4)}</td>
+                          <td className="py-3 px-4 text-ink-muted">
+                            {naive ? naive.recall_at_10.toFixed(4) : "N/A"}
+                          </td>
+                          <td className="py-3 px-4">{row.p50_ms.toFixed(4)} ms</td>
+                          <td className="py-3 px-4">{Math.round(row.qps).toLocaleString()} QPS</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
