@@ -112,7 +112,7 @@ export default function Home() {
     <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-emeraldDesk selection:text-white">
       <Header activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-8 py-4 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-8 pt-4 pb-2 sm:pt-5 sm:pb-2 grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Left Rail: Entity Mastering Ledger + Compact Architecture Spec */}
         <aside className="lg:col-span-3 space-y-4 lg:sticky lg:top-32">
           <div className="rounded-lg border border-hairline bg-surface shadow-card overflow-hidden">
@@ -282,7 +282,7 @@ export default function Home() {
         </main>
       </div>
 
-      <footer className="border-t border-hairline bg-surface py-4 px-4 sm:px-8 text-[11px] font-mono text-ink-muted mt-4">
+      <footer className="border-t border-hairline bg-surface py-4 px-4 sm:px-8 text-[11px] font-mono text-ink-muted mt-0">
         <div className="max-w-[1600px] mx-auto space-y-2">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <span className="text-ink-secondary font-semibold">
