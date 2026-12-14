@@ -32,8 +32,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Financial Knowledge Graph & Temporal Retrieval API",
-    description="Entity-Resolved Temporal Knowledge Graph with Hybrid Financial Retrieval and Grounded QA",
-    version="1.0.0",
+    description=(
+        "Entity-Resolved Temporal Knowledge Graph with Hybrid Financial Retrieval and Grounded QA.\n\n"
+        "**Base URL:** `https://finance-kg-api.onrender.com/<endpoint>` "
+        "(e.g., `/health`, `/search`, `/search/compare`, `/qa`, `/timeline/JPM`, `/benchmarks`)"
+    ),
+    version="2.0.0",
     lifespan=lifespan,
 )
 
