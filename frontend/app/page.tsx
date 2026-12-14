@@ -202,7 +202,7 @@ export default function Home() {
                           : "bg-stone text-ink-secondary border border-hairline hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
-                      {b === "compare" ? "Compare" : b}
+                      {b === "compare" ? "Compare" : b === "bitvecdb" ? "bitvecdb (custom)" : b}
                     </button>
                   ))}
                 </div>
@@ -228,7 +228,7 @@ export default function Home() {
                     pgvector <strong>{compareTelemetry.pg_ms ?? "N/A"} ms</strong>
                   </span>
                   <span>
-                    bitvecdb{" "}
+                    bitvecdb (custom){" "}
                     <strong className="text-emeraldDesk">
                       {compareTelemetry.bv_ms !== null && compareTelemetry.bv_ms !== undefined
                         ? `${compareTelemetry.bv_ms} ms`
