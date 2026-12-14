@@ -92,6 +92,7 @@ async def health_check() -> Dict[str, Any]:
         "dense_ready": app_state.pg_active or (app_state.retrieval_engine is not None and app_state.retrieval_engine.dense_index.embeddings is not None),
         "kg_nodes": kg_nodes,
         "kg_edges": kg_edges,
+        "bitvec_sync": getattr(app_state, "bitvec_sync_state", None),
         "last_ingest": app_state.last_ingest_time,
     }
 

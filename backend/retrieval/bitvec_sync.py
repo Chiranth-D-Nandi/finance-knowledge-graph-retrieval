@@ -114,6 +114,7 @@ def sync_from_postgres(
     batch_size: int = 2000,
     run_checkpoint: bool = True,
     max_chunks: Optional[int] = None,
+    hnsw_m: int = 16,
     hnsw_ef_construction: int = 128,
     sync_policy: str = "group_commit",
     progress_cb: Optional[Any] = None,
@@ -123,6 +124,7 @@ def sync_from_postgres(
         data_dir=data_dir,
         auto_recover=False,
         sync_policy=sync_policy,
+        hnsw_m=hnsw_m,
         hnsw_ef_construction=hnsw_ef_construction,
     )
 

@@ -113,17 +113,17 @@ class AppState:
                     def _bg_sync_bitvec() -> None:
                         t_sync0 = _time.perf_counter()
                         use_fast = self.db_chunk_count > 1000
-                        target_n = 800 if use_fast else self.db_chunk_count
+                        target_n = self.db_chunk_count
                         self.bitvec_sync_state = {
                             "status": "syncing",
                             "synced": 0,
                             "total": target_n,
-                            "eta_seconds": 25,
+                            "eta_seconds": 90 if use_fast else 15,
                         }
 
                         def _on_progress(done: int, total: int) -> None:
                             elapsed = max(0.1, _time.perf_counter() - t_sync0)
-                            rate = done / elapsed if done > 0 else (target_n / 25.0)
+                            rate = done / elapsed if done > 0 else (target_n / 90.0)
                             eta = max(0, int((total - done) / max(rate, 1e-3)))
                             self.bitvec_sync_state = {
                                 "status": "syncing",
@@ -139,10 +139,11 @@ class AppState:
                             sync_stats = sync_from_postgres(
                                 database_url=settings.DATABASE_URL,
                                 data_dir=settings.BITVECDB_DATA_DIR,
-                                batch_size=200,
+                                batch_size=500,
                                 run_checkpoint=False,
-                                max_chunks=800 if use_fast else None,
-                                hnsw_ef_construction=32 if use_fast else 128,
+                                max_chunks=None,
+                                hnsw_m=8 if use_fast else 16,
+                                hnsw_ef_construction=16 if use_fast else 128,
                                 sync_policy="none" if use_fast else "group_commit",
                                 progress_cb=_on_progress,
                             )
@@ -151,7 +152,8 @@ class AppState:
                                 entity_registry=self.entity_registry,
                                 auto_recover=False,
                                 sync_policy="none" if use_fast else "group_commit",
-                                hnsw_ef_construction=32 if use_fast else 128,
+                                hnsw_m=8 if use_fast else 16,
+                                hnsw_ef_construction=16 if use_fast else 128,
                             )
                             bv.engine.recover()
                             sidecar = settings.BITVECDB_DATA_DIR / "chunk_sidecar.json"
