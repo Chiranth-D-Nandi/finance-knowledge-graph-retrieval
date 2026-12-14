@@ -8,6 +8,7 @@ import QAPanel from "./components/QAPanel";
 import TimelineView from "./components/TimelineView";
 import ImpactChart from "./components/ImpactChart";
 import BenchmarkPanel from "./components/BenchmarkPanel";
+import BitVecDBPanel from "./components/BitVecDBPanel";
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState("search");
@@ -202,7 +203,7 @@ export default function Home() {
                           : "bg-stone text-ink-secondary border border-hairline hover:border-hairline-strong hover:text-ink"
                       }`}
                     >
-                      {b === "compare" ? "Compare" : b === "bitvecdb" ? "bitvecdb (custom)" : b}
+                      {b === "compare" ? "Compare" : b === "bitvecdb" ? "bitvecdb (C++, Custom)" : b}
                     </button>
                   ))}
                 </div>
@@ -228,7 +229,7 @@ export default function Home() {
                     pgvector <strong>{compareTelemetry.pg_ms ?? "N/A"} ms</strong>
                   </span>
                   <span>
-                    bitvecdb (custom){" "}
+                    bitvecdb (C++, Custom){" "}
                     <strong className="text-emeraldDesk">
                       {compareTelemetry.bv_ms !== null && compareTelemetry.bv_ms !== undefined
                         ? `${compareTelemetry.bv_ms} ms`
@@ -279,6 +280,8 @@ export default function Home() {
           {activeTab === "impact" && <ImpactChart initialEventId={selectedEventId} />}
 
           {activeTab === "benchmarks" && <BenchmarkPanel />}
+
+          {activeTab === "bitvecdb" && <BitVecDBPanel />}
         </main>
       </div>
 

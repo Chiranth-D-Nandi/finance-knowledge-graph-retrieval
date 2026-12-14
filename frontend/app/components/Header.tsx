@@ -19,6 +19,7 @@ export default function Header({
     { id: "timeline", label: "Temporal Graph" },
     { id: "impact", label: "Market Impact" },
     { id: "benchmarks", label: "Benchmarks" },
+    { id: "bitvecdb", label: "BitVecDB (C++, Custom)" },
   ];
 
   return (
