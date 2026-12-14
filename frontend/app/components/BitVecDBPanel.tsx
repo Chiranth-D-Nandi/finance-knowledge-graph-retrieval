@@ -38,10 +38,9 @@ export default function BitVecDBPanel() {
           </span>
         </div>
         <p className="text-sm text-ink-secondary leading-relaxed">
-          <strong className="text-ink">In plain English:</strong> BitVecDB is a custom search and storage engine written
-          from scratch in C++17 (without wrapping FAISS, hnswlib, or Qdrant). It runs directly inside the backend&apos;s
-          memory to retrieve matching SEC filings ~3–4x faster than a remote database call, while enforcing strict
-          no-future-data rules.
+          BitVecDB is a custom search and storage engine written from scratch in C++17 (without wrapping FAISS,
+          hnswlib, or Qdrant). It runs directly inside the backend&apos;s memory to retrieve matching SEC filings
+          ~3–4x faster than a remote database call, while enforcing strict no-future-data rules.
         </p>
       </div>
 
